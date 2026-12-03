@@ -5,6 +5,21 @@ nextflow_pipeline {
     tag "pipeline"
     tag "stub"
 
+    test("help exits successfully without analysis inputs") {
+        when {
+            params {
+                help = true
+                samplesheet = null
+                genome = null
+                gtf = null
+                min_umi_counts = null
+            }
+        }
+        then {
+            assert workflow.success
+        }
+    }
+
     test("full workflow wiring") {
         options "-stub"
 

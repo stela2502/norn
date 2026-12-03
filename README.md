@@ -171,3 +171,9 @@ LUMRIK_IMAGE=ghcr.io/stela2502/lumrik:<new-tag> \
 
 Set `NORN_PROFILE=local,docker` when using Docker instead. Generated assets
 are retained under `target/ont-reference-fixture/` and excluded from Git.
+
+### Pipeline help
+
+Run `norn --help` or `nextflow run . --help` to display Norn parameters without starting an analysis. Native Nextflow runner help remains available via `nextflow run -help`.
+
+Test pipeline help with `bash tests/test_help_cli.sh` in addition to `nf-test test`.

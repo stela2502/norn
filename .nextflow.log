@@ -1,186 +1,110 @@
-Nov-10 15:00:43.065 [main] DEBUG nextflow.cli.Launcher - $> nextflow run main.nf -profile local,apptainer -c /home/med-sal/git_Projects/norn/tests/ont_reference_resources.config --container 'ghcr.io/stela2502/lumrik:v1.0.2' --samplesheet /home/med-sal/git_Projects/norn/target/ont-reference-fixture/samplesheet.csv --ont true --mapper minimap2 --genome /home/med-sal/git_Projects/norn/target/ont-reference-fixture/generated/genome.fa.gz --gtf /home/med-sal/git_Projects/norn/target/ont-reference-fixture/generated/genes.gtf.gz --vcf /home/med-sal/git_Projects/norn/target/ont-reference-fixture/generated/variants.vcf.gz --splice_index /home/med-sal/git_Projects/norn/target/ont-reference-fixture/indexes/reference.splice.idx --mapper_index /home/med-sal/git_Projects/norn/target/ont-reference-fixture/indexes/genome.splice.mmi --star_index_extra_args '--genomeSAindexNbases 3 --genomeChrBinNbits 12' --primer_structure 'TYPE:GEX+FIXED:CTACACGACGCTCTTCCGATCT:mm=2+TENX_CELL:3p-v3+UMI:12' --quant_mode transcript --min_umi_counts 1 --run_vdj false --skip_sc_analyse true --health_server false --mapper_threads 2 --nelrune_quant_threads 2 --outdir /home/med-sal/git_Projects/norn/target/ont-reference-fixture/results/minimap2 -resume
-Nov-10 15:00:43.196 [main] DEBUG nextflow.cli.CmdRun - N E X T F L O W  ~  version 24.10.0
-Nov-10 15:00:43.233 [main] DEBUG nextflow.plugin.PluginsFacade - Setting up plugin manager > mode=prod; embedded=false; plugins-dir=/home/med-sal/.nextflow/plugins; core-plugins: nf-amazon@2.9.0,nf-azure@1.10.1,nf-cloudcache@0.4.2,nf-codecommit@0.2.2,nf-console@1.1.4,nf-google@1.15.2,nf-tower@1.9.3,nf-wave@1.7.2
-Nov-10 15:00:43.262 [main] INFO  o.pf4j.DefaultPluginStatusProvider - Enabled plugins: []
-Nov-10 15:00:43.263 [main] INFO  o.pf4j.DefaultPluginStatusProvider - Disabled plugins: []
-Nov-10 15:00:43.265 [main] INFO  org.pf4j.DefaultPluginManager - PF4J version 3.12.0 in 'deployment' mode
-Nov-10 15:00:43.281 [main] INFO  org.pf4j.AbstractPluginManager - No plugins
-Nov-10 15:00:43.314 [main] DEBUG nextflow.config.ConfigBuilder - Found config local: /home/med-sal/git_Projects/norn/nextflow.config
-Nov-10 15:00:43.319 [main] DEBUG nextflow.config.ConfigBuilder - User config file: /home/med-sal/git_Projects/norn/tests/ont_reference_resources.config
-Nov-10 15:00:43.322 [main] DEBUG nextflow.config.ConfigBuilder - Parsing config file: /home/med-sal/git_Projects/norn/nextflow.config
-Nov-10 15:00:43.323 [main] DEBUG nextflow.config.ConfigBuilder - Parsing config file: /home/med-sal/git_Projects/norn/tests/ont_reference_resources.config
-Nov-10 15:00:43.362 [main] DEBUG n.secret.LocalSecretsProvider - Secrets store: /home/med-sal/.nextflow/secrets/store.json
-Nov-10 15:00:43.368 [main] DEBUG nextflow.secret.SecretsLoader - Discovered secrets providers: [nextflow.secret.LocalSecretsProvider@31611954] - activable => nextflow.secret.LocalSecretsProvider@31611954
-Nov-10 15:00:43.390 [main] DEBUG nextflow.config.ConfigBuilder - Applying config profile: `local,apptainer`
-Nov-10 15:00:44.186 [main] DEBUG nextflow.config.ConfigBuilder - Applying config profile: `local,apptainer`
-Nov-10 15:00:44.234 [main] DEBUG nextflow.config.ConfigBuilder - Available config profiles: [slurm, apptainer, singularity, local, docker]
-Nov-10 15:00:44.291 [main] DEBUG nextflow.cli.CmdRun - Applied DSL=2 from script declaration
-Nov-10 15:00:44.310 [main] DEBUG nextflow.cli.CmdRun - Launching `main.nf` [peaceful_goodall] DSL2 - revision: 113b823dba
-Nov-10 15:00:44.313 [main] DEBUG nextflow.plugin.PluginsFacade - Plugins default=[]
-Nov-10 15:00:44.313 [main] DEBUG nextflow.plugin.PluginsFacade - Plugins resolved requirement=[]
-Nov-10 15:00:44.373 [main] DEBUG nextflow.Session - Session UUID: 56336193-eee4-4e82-bf08-7eef812d4b0e
-Nov-10 15:00:44.373 [main] DEBUG nextflow.Session - Run name: peaceful_goodall
-Nov-10 15:00:44.373 [main] DEBUG nextflow.Session - Executor pool size: 8
-Nov-10 15:00:44.383 [main] DEBUG nextflow.file.FilePorter - File porter settings maxRetries=3; maxTransfers=50; pollTimeout=null
-Nov-10 15:00:44.389 [main] DEBUG nextflow.util.ThreadPoolBuilder - Creating thread pool 'FileTransfer' minSize=10; maxSize=24; workQueue=LinkedBlockingQueue[10000]; allowCoreThreadTimeout=false
-Nov-10 15:00:44.415 [main] DEBUG nextflow.cli.CmdRun - 
+Dec-03 10:09:18.431 [main] DEBUG nextflow.cli.Launcher - $> nextflow run . --help
+Dec-03 10:09:18.493 [main] DEBUG nextflow.cli.CmdRun - N E X T F L O W  ~  version 24.10.0
+Dec-03 10:09:18.506 [main] DEBUG nextflow.plugin.PluginsFacade - Setting up plugin manager > mode=prod; embedded=false; plugins-dir=/home/stefan_l/.nextflow/plugins; core-plugins: nf-amazon@2.9.0,nf-azure@1.10.1,nf-cloudcache@0.4.2,nf-codecommit@0.2.2,nf-console@1.1.4,nf-google@1.15.2,nf-tower@1.9.3,nf-wave@1.7.2
+Dec-03 10:09:18.521 [main] INFO  o.pf4j.DefaultPluginStatusProvider - Enabled plugins: []
+Dec-03 10:09:18.521 [main] INFO  o.pf4j.DefaultPluginStatusProvider - Disabled plugins: []
+Dec-03 10:09:18.524 [main] INFO  org.pf4j.DefaultPluginManager - PF4J version 3.12.0 in 'deployment' mode
+Dec-03 10:09:18.531 [main] INFO  org.pf4j.AbstractPluginManager - No plugins
+Dec-03 10:09:18.933 [main] DEBUG nextflow.config.ConfigBuilder - Found config local: /home/stefan_l/git_Projects/norn/nextflow.config
+Dec-03 10:09:18.935 [main] DEBUG nextflow.config.ConfigBuilder - Parsing config file: /home/stefan_l/git_Projects/norn/nextflow.config
+Dec-03 10:09:18.946 [main] DEBUG n.secret.LocalSecretsProvider - Secrets store: /home/stefan_l/.nextflow/secrets/store.json
+Dec-03 10:09:18.948 [main] DEBUG nextflow.secret.SecretsLoader - Discovered secrets providers: [nextflow.secret.LocalSecretsProvider@1cc680e] - activable => nextflow.secret.LocalSecretsProvider@1cc680e
+Dec-03 10:09:18.958 [main] DEBUG nextflow.config.ConfigBuilder - Applying config profile: `standard`
+Dec-03 10:09:19.065 [main] DEBUG nextflow.cli.CmdRun - Applied DSL=2 from script declaration
+Dec-03 10:09:19.074 [main] DEBUG nextflow.cli.CmdRun - Launching `./main.nf` [insane_coulomb] DSL2 - revision: 6c8e52bfc7
+Dec-03 10:09:19.075 [main] DEBUG nextflow.plugin.PluginsFacade - Plugins default=[]
+Dec-03 10:09:19.075 [main] DEBUG nextflow.plugin.PluginsFacade - Plugins resolved requirement=[]
+Dec-03 10:09:19.102 [main] DEBUG nextflow.Session - Session UUID: b39b538f-df05-40b8-af18-11a89122ed31
+Dec-03 10:09:19.102 [main] DEBUG nextflow.Session - Run name: insane_coulomb
+Dec-03 10:09:19.102 [main] DEBUG nextflow.Session - Executor pool size: 16
+Dec-03 10:09:19.107 [main] DEBUG nextflow.file.FilePorter - File porter settings maxRetries=3; maxTransfers=50; pollTimeout=null
+Dec-03 10:09:19.110 [main] DEBUG nextflow.util.ThreadPoolBuilder - Creating thread pool 'FileTransfer' minSize=10; maxSize=48; workQueue=LinkedBlockingQueue[10000]; allowCoreThreadTimeout=false
+Dec-03 10:09:19.121 [main] DEBUG nextflow.cli.CmdRun - 
   Version: 24.10.0 build 5928
   Created: 27-10-2024 18:36 UTC (19:36 CEST)
-  System: Linux 7.0.0-42-generic
-  Runtime: Groovy 4.0.23 on OpenJDK 64-Bit Server VM 17.0.21.0.3+1-1-24.04.1-Ubuntu
+  System: Linux 7.0.0-44-generic
+  Runtime: Groovy 4.0.23 on OpenJDK 64-Bit Server VM 17.0.21.1+2-1-26.04.1-Ubuntu
   Encoding: UTF-8 (UTF-8)
-  Process: 9750@Jesse [127.0.1.1]
-  CPUs: 8 - Mem: 31.3 GB (22.4 GB) - Swap: 8 GB (8 GB)
-Nov-10 15:00:44.445 [main] DEBUG nextflow.Session - Work-dir: /home/med-sal/git_Projects/norn/work [ext2/ext3]
-Nov-10 15:00:44.445 [main] DEBUG nextflow.Session - Script base path does not exist or is not a directory: /home/med-sal/git_Projects/norn/bin
-Nov-10 15:00:44.454 [main] DEBUG nextflow.executor.ExecutorFactory - Extension executors providers=[]
-Nov-10 15:00:44.464 [main] DEBUG nextflow.Session - Observer factory: DefaultObserverFactory
-Nov-10 15:00:44.491 [main] DEBUG nextflow.cache.CacheFactory - Using Nextflow cache factory: nextflow.cache.DefaultCacheFactory
-Nov-10 15:00:44.502 [main] DEBUG nextflow.util.CustomThreadPool - Creating default thread pool > poolSize: 9; maxThreads: 1000
-Nov-10 15:00:44.583 [main] DEBUG nextflow.Session - Session start
-Nov-10 15:00:45.111 [main] DEBUG nextflow.script.ScriptRunner - Parsed script files:
-Nov-10 15:00:45.115 [main] DEBUG nextflow.Session - 
-Thread[Finalizer,8,system]
-  java.base@17.0.21.0.3/java.lang.Object.wait(Native Method)
-  java.base@17.0.21.0.3/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
-  java.base@17.0.21.0.3/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:176)
-  java.base@17.0.21.0.3/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:172)
+  Process: 233810@jesse [127.0.1.1]
+  CPUs: 16 - Mem: 61 GB (10.3 GB) - Swap: 8 GB (8 GB)
+Dec-03 10:09:19.133 [main] DEBUG nextflow.Session - Work-dir: /home/stefan_l/git_Projects/norn/work [ext2/ext3]
+Dec-03 10:09:19.133 [main] DEBUG nextflow.Session - Script base path does not exist or is not a directory: /home/stefan_l/git_Projects/norn/bin
+Dec-03 10:09:19.138 [main] DEBUG nextflow.executor.ExecutorFactory - Extension executors providers=[]
+Dec-03 10:09:19.143 [main] DEBUG nextflow.Session - Observer factory: DefaultObserverFactory
+Dec-03 10:09:19.156 [main] DEBUG nextflow.cache.CacheFactory - Using Nextflow cache factory: nextflow.cache.DefaultCacheFactory
+Dec-03 10:09:19.161 [main] DEBUG nextflow.util.CustomThreadPool - Creating default thread pool > poolSize: 17; maxThreads: 1000
+Dec-03 10:09:19.223 [main] DEBUG nextflow.Session - Session start
+Dec-03 10:09:19.555 [main] DEBUG nextflow.script.ScriptRunner - > Launching execution
+Dec-03 10:09:20.034 [main] INFO  nextflow.Nextflow - Norn - single-cell sequencing workflow
 
-Thread[Reference Handler,10,system]
-  java.base@17.0.21.0.3/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
-  java.base@17.0.21.0.3/java.lang.ref.Reference.processPendingReferences(Reference.java:253)
-  java.base@17.0.21.0.3/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:215)
+Usage: nextflow run stela2502/norn [options] --samplesheet samples.csv ...
+       norn --help
 
-Thread[process reaper,10,system]
-  java.base@17.0.21.0.3/jdk.internal.misc.Unsafe.park(Native Method)
-  java.base@17.0.21.0.3/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
-  java.base@17.0.21.0.3/java.util.concurrent.SynchronousQueue$TransferStack.transfer(SynchronousQueue.java:401)
-  java.base@17.0.21.0.3/java.util.concurrent.SynchronousQueue.poll(SynchronousQueue.java:903)
-  java.base@17.0.21.0.3/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1061)
-  java.base@17.0.21.0.3/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1122)
-  java.base@17.0.21.0.3/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
-  java.base@17.0.21.0.3/java.lang.Thread.run(Thread.java:840)
+Required pipeline parameters:
+  --samplesheet FILE       CSV: sample,r1,r2,chemistry (paired FASTQ)
+                           or sample,bam,chemistry (ONT BAM)
+                           Separate multiple FASTQs in a field with semicolons.
+                           Chemistry is the exact Lumrik CLI value, e.g. tenx-five-prime.
+  --genome FILE            Reference genome FASTA
+  --gtf FILE               Matching gene annotation GTF
+  --splice_index PATH      Persistent Lumrik splice index (built if needed)
+  --min_umi_counts N       Explicit minimum UMI count for cell calling
+  --vdj_index PATH         Persistent VDJ index (required if VDJ is enabled)
 
-Thread[Thread-1,5,main]
-  java.base@17.0.21.0.3/jdk.internal.misc.Unsafe.park(Native Method)
-  java.base@17.0.21.0.3/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:252)
-  java.base@17.0.21.0.3/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1679)
-  java.base@17.0.21.0.3/java.util.concurrent.LinkedBlockingDeque.pollFirst(LinkedBlockingDeque.java:515)
-  java.base@17.0.21.0.3/java.util.concurrent.LinkedBlockingDeque.poll(LinkedBlockingDeque.java:677)
-  app//nextflow.util.SimpleAgent.run(SimpleAgent.groovy:89)
-  java.base@17.0.21.0.3/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-  java.base@17.0.21.0.3/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-  java.base@17.0.21.0.3/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-  java.base@17.0.21.0.3/java.lang.reflect.Method.invoke(Method.java:569)
-  app//org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
-  app//groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:328)
-  app//groovy.lang.MetaClassImpl.doInvokeMethod(MetaClassImpl.java:1333)
-  app//groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1088)
-  app//groovy.lang.MetaClassImpl.invokeMethodClosure(MetaClassImpl.java:1017)
-  app//groovy.lang.MetaClassImpl.doInvokeMethod(MetaClassImpl.java:1207)
-  app//groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1088)
-  app//groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
-  app//groovy.lang.Closure.call(Closure.java:433)
-  app//groovy.lang.Closure.call(Closure.java:412)
-  app//groovy.lang.Closure.run(Closure.java:505)
-  java.base@17.0.21.0.3/java.lang.Thread.run(Thread.java:840)
+Common options:
+  --outdir PATH            Results directory (default: results)
+  --container IMAGE        Lumrik image URI or local SIF (default: ghcr.io/stela2502/lumrik:v1.0.4)
+  --mapper star|minimap2   Mapper (default: star); minimap2 is for ONT
+  --mapper_index PATH      Reusable mapper index; built if needed
+  --ont true               ONT BAM input with STAR
+  --run_vdj false          Disable VDJ (default: true)
+                           Current VDJ branch uses the GEX mapper BAM.
+                           Required for ONT; separate VDJ FASTQs are not supported.
+  --skip_sc_analyse true   Skip downstream expression analysis
+  --mapper_threads N       Mapper threads (default: 18)
+  --nelrune_prepare_threads N  Preparation threads (default: 18)
+  --nelrune_quant_threads N    Quantification threads (default: 18)
+  --vdj_threads N          VDJ threads (default: 18)
+  --max_reads N            Limit reads for a diagnostic run
+  --vcf FILE               Optional variant reference
+  --health_server false    Disable live dashboards
+  --help                   Show this help and exit
 
-Thread[Notification Thread,9,system]
+Nextflow options (single dash):
+  -profile local|condor|slurm     Execution backend
+  -profile condor,singularity     Example combined executor/container profile
+  -resume                         Reuse completed tasks
+  -work-dir PATH                  Intermediate files
+  -with-report                    Execution report
 
-Thread[AnsiLogObserver,5,main]
-  java.base@17.0.21.0.3/java.lang.Object.wait(Native Method)
-  app//nextflow.trace.AnsiLogObserver.render0(AnsiLogObserver.groovy:185)
-  java.base@17.0.21.0.3/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-  java.base@17.0.21.0.3/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-  java.base@17.0.21.0.3/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-  java.base@17.0.21.0.3/java.lang.reflect.Method.invoke(Method.java:569)
-  app//org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:343)
-  app//groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:328)
-  app//groovy.lang.MetaClassImpl.doInvokeMethod(MetaClassImpl.java:1333)
-  app//groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1088)
-  app//groovy.lang.MetaClassImpl.invokeMethodClosure(MetaClassImpl.java:1017)
-  app//groovy.lang.MetaClassImpl.doInvokeMethod(MetaClassImpl.java:1207)
-  app//groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1088)
-  app//groovy.lang.MetaClassImpl.invokeMethod(MetaClassImpl.java:1007)
-  app//groovy.lang.Closure.call(Closure.java:433)
-  app//groovy.lang.Closure.call(Closure.java:412)
-  app//groovy.lang.Closure.run(Closure.java:505)
-  java.base@17.0.21.0.3/java.lang.Thread.run(Thread.java:840)
+Example (GEX only):
+  norn -profile condor,singularity --samplesheet samples.csv
+       --genome genome.fa --gtf genes.gtf --splice_index reference.splice.idx
+       --min_umi_counts 400 --run_vdj false --outdir results
+  (Enter the example on one line.)
 
-Thread[main,5,main]
-  java.base@17.0.21.0.3/java.lang.Thread.dumpThreads(Native Method)
-  java.base@17.0.21.0.3/java.lang.Thread.getAllStackTraces(Thread.java:1671)
-  app//nextflow.util.SysHelper.dumpThreads(SysHelper.groovy:188)
-  app//nextflow.Session.abort(Session.groovy:800)
-  app//nextflow.script.ScriptRunner.execute(ScriptRunner.groovy:149)
-  app//nextflow.cli.CmdRun.run(CmdRun.groovy:376)
-  app//nextflow.cli.Launcher.run(Launcher.groovy:503)
-  app//nextflow.cli.Launcher.main(Launcher.groovy:658)
+Advanced parameters: nextflow.config and README.md in the Norn repository.
 
-Thread[Common-Cleaner,8,InnocuousThreadGroup]
-  java.base@17.0.21.0.3/java.lang.Object.wait(Native Method)
-  java.base@17.0.21.0.3/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
-  java.base@17.0.21.0.3/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:140)
-  java.base@17.0.21.0.3/java.lang.Thread.run(Thread.java:840)
-  java.base@17.0.21.0.3/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:162)
-
-Thread[Signal Dispatcher,9,system]
-
-Thread[leveldb-compaction-0,5,main]
-  java.base@17.0.21.0.3/jdk.internal.misc.Unsafe.park(Native Method)
-  java.base@17.0.21.0.3/java.util.concurrent.locks.LockSupport.park(LockSupport.java:341)
-  java.base@17.0.21.0.3/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:506)
-  java.base@17.0.21.0.3/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3465)
-  java.base@17.0.21.0.3/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3436)
-  java.base@17.0.21.0.3/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1630)
-  java.base@17.0.21.0.3/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)
-  java.base@17.0.21.0.3/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1062)
-  java.base@17.0.21.0.3/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1122)
-  java.base@17.0.21.0.3/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
-  java.base@17.0.21.0.3/java.lang.Thread.run(Thread.java:840)
-
-Nov-10 15:00:45.120 [main] ERROR nextflow.cli.Launcher - Script compilation error
-- file : /home/med-sal/git_Projects/norn/main.nf
-- cause: Variable `Channel` already defined in the process scope @ line 220, column 22.
-           def vcf_ch = Channel.value(params.vcf ? file(params.vcf.toString(), checkIfExists: true) : [])
-                        ^
-
-1 error
-
-nextflow.exception.ScriptCompilationException: Script compilation error
-- file : /home/med-sal/git_Projects/norn/main.nf
-- cause: Variable `Channel` already defined in the process scope @ line 220, column 22.
-           def vcf_ch = Channel.value(params.vcf ? file(params.vcf.toString(), checkIfExists: true) : [])
-                        ^
-
-1 error
-
-	at nextflow.script.ScriptParser.parse0(ScriptParser.groovy:196)
-	at nextflow.script.ScriptParser.parse(ScriptParser.groovy:206)
-	at nextflow.script.ScriptRunner.parseScript(ScriptRunner.groovy:229)
-	at nextflow.script.ScriptRunner.execute(ScriptRunner.groovy:136)
-	at nextflow.cli.CmdRun.run(CmdRun.groovy:376)
-	at nextflow.cli.Launcher.run(Launcher.groovy:503)
-	at nextflow.cli.Launcher.main(Launcher.groovy:658)
-Caused by: org.codehaus.groovy.control.MultipleCompilationErrorsException: startup failed:
-Script_ff5ec6f4527dad96: 220: Variable `Channel` already defined in the process scope @ line 220, column 22.
-           def vcf_ch = Channel.value(params.vcf ? file(params.vcf.toString(), checkIfExists: true) : [])
-                        ^
-
-1 error
-
-	at org.codehaus.groovy.control.ErrorCollector.failIfErrors(ErrorCollector.java:292)
-	at org.codehaus.groovy.control.CompilationUnit$IPrimaryClassNodeOperation.doPhaseOperation(CompilationUnit.java:980)
-	at org.codehaus.groovy.control.CompilationUnit.processPhaseOperations(CompilationUnit.java:692)
-	at org.codehaus.groovy.control.CompilationUnit.compile(CompilationUnit.java:666)
-	at groovy.lang.GroovyClassLoader.doParseClass(GroovyClassLoader.java:373)
-	at groovy.lang.GroovyClassLoader.lambda$parseClass$2(GroovyClassLoader.java:316)
-	at org.codehaus.groovy.runtime.memoize.StampedCommonCache.compute(StampedCommonCache.java:163)
-	at org.codehaus.groovy.runtime.memoize.StampedCommonCache.getAndPut(StampedCommonCache.java:154)
-	at groovy.lang.GroovyClassLoader.parseClass(GroovyClassLoader.java:314)
-	at groovy.lang.GroovyShell.parseClass(GroovyShell.java:572)
-	at groovy.lang.GroovyShell.parse(GroovyShell.java:585)
-	at groovy.lang.GroovyShell.parse(GroovyShell.java:639)
-	at groovy.lang.GroovyShell.parse(GroovyShell.java:643)
-	at nextflow.script.ScriptParser.parse0(ScriptParser.groovy:175)
-	... 6 common frames omitted
+Dec-03 10:09:20.036 [main] DEBUG nextflow.Session - Workflow process names [dsl2]: BUILD_VDJ_INDEX, CLONOMAP, NELRUNE_VDJ, NELRUNE_PREPARE, NELRUNE_QUANT, NELRUNE_ONT, BUILD_MINIMAP2_INDEX, BUILD_STAR_INDEX, BUILD_SPLICE_INDEX, SC_ANALYSE, STAR_ALIGN
+Dec-03 10:09:20.045 [main] DEBUG nextflow.Session - Igniting dataflow network (0)
+Dec-03 10:09:20.045 [main] DEBUG nextflow.script.ScriptRunner - Parsed script files:
+  Script_4e96627961758dbe: /home/stefan_l/git_Projects/norn/./modules/local/sc_analyse.nf
+  Script_2ee5fbf38063244e: /home/stefan_l/git_Projects/norn/./modules/local/nelrune_vdj.nf
+  Script_269bee57ee2aabb5: /home/stefan_l/git_Projects/norn/./modules/local/clonomap.nf
+  Script_9496dec56bc38267: /home/stefan_l/git_Projects/norn/./modules/local/nelrune_prepare.nf
+  Script_d7190de2e6685816: /home/stefan_l/git_Projects/norn/./modules/local/build_star_index.nf
+  Script_561d23e34f339037: /home/stefan_l/git_Projects/norn/./modules/local/build_vdj_index.nf
+  Script_58a92b369b94e0fa: /home/stefan_l/git_Projects/norn/./modules/local/nelrune_quant.nf
+  Script_717acd51cdc1c185: /home/stefan_l/git_Projects/norn/./modules/local/nelrune_ont.nf
+  Script_b8c16aa863cb9a2c: /home/stefan_l/git_Projects/norn/./modules/local/build_minimap2_index.nf
+  Script_a3b6f8063cde0a6a: /home/stefan_l/git_Projects/norn/./modules/local/build_splice_index.nf
+  Script_dc8fa1f55c7268ee: /home/stefan_l/git_Projects/norn/./modules/local/star.nf
+  Script_d231b72e10d6a4b9: /home/stefan_l/git_Projects/norn/main.nf
+Dec-03 10:09:20.045 [main] DEBUG nextflow.script.ScriptRunner - > Awaiting termination 
+Dec-03 10:09:20.045 [main] DEBUG nextflow.Session - Session await
+Dec-03 10:09:20.045 [main] DEBUG nextflow.Session - Session await > all processes finished
+Dec-03 10:09:20.045 [main] DEBUG nextflow.Session - Session await > all barriers passed
+Dec-03 10:09:20.050 [main] DEBUG n.trace.WorkflowStatsObserver - Workflow completed > WorkflowStats[succeededCount=0; failedCount=0; ignoredCount=0; cachedCount=0; pendingCount=0; submittedCount=0; runningCount=0; retriesCount=0; abortedCount=0; succeedDuration=0ms; failedDuration=0ms; cachedDuration=0ms;loadCpus=0; loadMemory=0; peakRunning=0; peakCpus=0; peakMemory=0; ]
+Dec-03 10:09:20.233 [main] DEBUG nextflow.cache.CacheDB - Closing CacheDB done
+Dec-03 10:09:20.242 [main] DEBUG nextflow.util.ThreadPoolManager - Thread pool 'FileTransfer' shutdown completed (hard=false)
+Dec-03 10:09:20.243 [main] DEBUG nextflow.script.ScriptRunner - > Execution complete -- Goodbye

@@ -85,7 +85,66 @@ def sampleChannel(samplesheet) {
         }
 }
 
+
+def nornHelp() {
+    log.info """Norn - single-cell sequencing workflow
+
+Usage: nextflow run stela2502/norn [options] --samplesheet samples.csv ...
+       norn --help
+
+Required pipeline parameters:
+  --samplesheet FILE       CSV: sample,r1,r2,chemistry (paired FASTQ)
+                           or sample,bam,chemistry (ONT BAM)
+                           Separate multiple FASTQs in a field with semicolons.
+                           Chemistry is the exact Lumrik CLI value, e.g. tenx-five-prime.
+  --genome FILE            Reference genome FASTA
+  --gtf FILE               Matching gene annotation GTF
+  --splice_index PATH      Persistent Lumrik splice index (built if needed)
+  --min_umi_counts N       Explicit minimum UMI count for cell calling
+  --vdj_index PATH         Persistent VDJ index (required if VDJ is enabled)
+
+Common options:
+  --outdir PATH            Results directory (default: ${params.outdir})
+  --container IMAGE        Lumrik image URI or local SIF (default: ${params.container})
+  --mapper star|minimap2   Mapper (default: ${params.mapper}); minimap2 is for ONT
+  --mapper_index PATH      Reusable mapper index; built if needed
+  --ont true               ONT BAM input with STAR
+  --run_vdj false          Disable VDJ (default: ${params.run_vdj})
+                           Current VDJ branch uses the GEX mapper BAM.
+                           Required for ONT; separate VDJ FASTQs are not supported.
+  --skip_sc_analyse true   Skip downstream expression analysis
+  --mapper_threads N       Mapper threads (default: ${params.mapper_threads})
+  --nelrune_prepare_threads N  Preparation threads (default: ${params.nelrune_prepare_threads})
+  --nelrune_quant_threads N    Quantification threads (default: ${params.nelrune_quant_threads})
+  --vdj_threads N          VDJ threads (default: ${params.vdj_threads})
+  --max_reads N            Limit reads for a diagnostic run
+  --vcf FILE               Optional variant reference
+  --health_server false    Disable live dashboards
+  --help                   Show this help and exit
+
+Nextflow options (single dash):
+  -profile local|condor|slurm     Execution backend
+  -profile condor,singularity     Example combined executor/container profile
+  -resume                         Reuse completed tasks
+  -work-dir PATH                  Intermediate files
+  -with-report                    Execution report
+
+Example (GEX only):
+  norn -profile condor,singularity --samplesheet samples.csv
+       --genome genome.fa --gtf genes.gtf --splice_index reference.splice.idx
+       --container /path/to/lumrik-v1.0.4.sif
+       --min_umi_counts 400 --run_vdj false --outdir results
+  (Enter the example on one line.)
+
+Advanced parameters: nextflow.config and README.md in the Norn repository.
+""".stripIndent()
+}
+
 workflow {
+    if (params.help) {
+        nornHelp()
+        return
+    }
     if (!params.samplesheet) error('Use --samplesheet samples.csv')
     if (params.min_umi_counts == null) error('Use --min_umi_counts <UMIs>; the GEX cell-depth threshold is an explicit required input')
 
