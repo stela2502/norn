@@ -1,5 +1,5 @@
 process BUILD_VDJ_INDEX {
-    tag "${gtf.simpleName}"
+    tag { "${gtf.simpleName}" }
     publishDir { index_publish_dir }, mode: params.reference_publish_mode
 
     input:

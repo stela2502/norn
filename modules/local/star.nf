@@ -1,6 +1,6 @@
 process STAR_ALIGN {
-    tag "${meta.id}"
-    publishDir "${params.outdir}/${meta.id}/star", mode: params.publish_mode
+    tag { "${meta.id}" }
+    publishDir { "${params.outdir}/${meta.id}/star" }, mode: params.publish_mode
 
     input:
     tuple val(meta), path(prepare_dir)

@@ -1,6 +1,6 @@
 process SC_ANALYSE {
-    tag "${meta.id}"
-    publishDir "${params.outdir}/${meta.id}", mode: params.publish_mode
+    tag { "${meta.id}" }
+    publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode
 
     input:
     tuple val(meta), path(exprs), path(clonomap_input, stageAs: 'optional_clonomap/*')

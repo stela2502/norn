@@ -1,5 +1,5 @@
 process BUILD_STAR_INDEX {
-    tag "${genome.simpleName}"
+    tag { "${genome.simpleName}" }
     publishDir { index_publish_dir }, mode: params.reference_publish_mode
 
     input:

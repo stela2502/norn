@@ -1,7 +1,21 @@
+def arg(flag, value) {
+    value != null && value.toString() != '' ? "${flag} ${value}" : ''
+}
+
+def boolArg(flag, value) {
+    value as boolean ? flag : ''
+}
+
+def listArg(flag, value) {
+    if (value == null || value.toString().trim() == '') return ''
+    def vals = value instanceof Collection ? value : value.toString().split(',').collect { it.trim() }.findAll { it }
+    vals ? "${flag} ${vals.join(' ')}" : ''
+}
+
 process NELRUNE_QUANT {
-    tag "${meta.id}"
+    tag { "${meta.id}" }
     debug { params.health_server as boolean }
-    publishDir "${params.outdir}/${meta.id}/nelrune", mode: params.publish_mode
+    publishDir { "${params.outdir}/${meta.id}/nelrune" }, mode: params.publish_mode
 
     input:
     tuple val(meta), path(bam), path(prepare_dir)
@@ -20,13 +34,6 @@ process NELRUNE_QUANT {
     tuple val(meta), path('nelrune_out/quantlog.jaml'), path('nelrune_out/quant.log.html'), emit: run_log
 
     script:
-    def arg = { flag, value -> value != null && value.toString() != '' ? "${flag} ${value}" : '' }
-    def boolArg = { flag, value -> value as boolean ? flag : '' }
-    def listArg = { flag, value ->
-        if (value == null || value.toString().trim() == '') return ''
-        def vals = value instanceof Collection ? value : value.toString().split(',').collect { it.trim() }.findAll { it }
-        vals ? "${flag} ${vals.join(' ')}" : ''
-    }
 
     def primerStructureArg = arg('--primer-structure', params.primer_structure)
     def whitelistArg = arg('--whitelist', params.whitelist)

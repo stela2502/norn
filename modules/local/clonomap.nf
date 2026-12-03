@@ -1,6 +1,6 @@
 process CLONOMAP {
-    tag "${meta.id}"
-    publishDir "${params.outdir}/${meta.id}/clonomap", mode: params.publish_mode
+    tag { "${meta.id}" }
+    publishDir { "${params.outdir}/${meta.id}/clonomap" }, mode: params.publish_mode
 
     input:
     tuple val(meta), path(vdj_calls), path(vdj_receptors), path(airr), path(mapping_info)

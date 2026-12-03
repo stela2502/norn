@@ -1,6 +1,14 @@
+def opt(flag, value) {
+    value != null && value.toString().trim() ? "${flag} ${value}" : ''
+}
+
+def flag(name, value) {
+    value as boolean ? name : ''
+}
+
 process NELRUNE_ONT {
-    tag "${meta.id}"
-    publishDir "${params.outdir}/${meta.id}/nelrune", mode: params.publish_mode
+    tag { "${meta.id}" }
+    publishDir { "${params.outdir}/${meta.id}/nelrune" }, mode: params.publish_mode
     input:
     tuple val(meta), path(bam)
     path mapper_index
@@ -13,8 +21,6 @@ process NELRUNE_ONT {
     tuple val(meta), path('nelrune_out'), emit: full_results
     tuple val(meta), path('nelrune_out/nelrune-report.txt'), optional: true, emit: qc
     script:
-    def opt = { flag, value -> value != null && value.toString().trim() ? "${flag} ${value}" : '' }
-    def flag = { name, value -> value as boolean ? name : '' }
     def vcfArg = vcf ? "--vcf ${vcf}" : ''
     def healthPort = (params.nelrune_health_port_base as int) + (task.index as int) - 1
     def healthArg = params.health_server ? "--health-port ${healthPort}" : '--no-health-server'

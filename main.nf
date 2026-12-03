@@ -29,12 +29,7 @@ def starIndexState(value) {
         if (!java.nio.file.Files.isDirectory(p)) {
             return [path: p, exists: true, empty: false, valid: false]
         }
-        def stream = java.nio.file.Files.list(p)
-        try {
-            empty = !stream.findAny().isPresent()
-        } finally {
-            stream.close()
-        }
+        empty = p.toFile().list().length == 0
     }
 
     def required = ['Genome', 'SA', 'SAindex', 'genomeParameters.txt']
@@ -143,7 +138,7 @@ Advanced parameters: nextflow.config and README.md in the Norn repository.
 workflow {
     if (params.help) {
         nornHelp()
-        return
+        exit(0)
     }
     if (!params.samplesheet) error('Use --samplesheet samples.csv')
     if (params.min_umi_counts == null) error('Use --min_umi_counts <UMIs>; the GEX cell-depth threshold is an explicit required input')

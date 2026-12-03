@@ -1,7 +1,7 @@
 process NELRUNE_VDJ {
-    tag "${meta.id}"
+    tag { "${meta.id}" }
     debug { params.health_server as boolean }
-    publishDir "${params.outdir}/${meta.id}/vdj", mode: params.publish_mode
+    publishDir { "${params.outdir}/${meta.id}/vdj" }, mode: params.publish_mode
 
     input:
     tuple val(meta), path(bam)
