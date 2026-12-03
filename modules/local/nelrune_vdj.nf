@@ -21,8 +21,6 @@ process NELRUNE_VDJ {
     def bdVersion = params.vdj_bd_cell_version ?: bdVersions[meta.chemistry]
     def bdArg = bdVersion ? "--bd-cell-version ${bdVersion}" : ''
     def seqArg = params.vdj_write_sequences ? '--write-sequences' : ''
-    def gtfArg = params.gtf ? "--gtf ${params.gtf}" : ''
-    def genomeArg = params.genome ? "--genome ${params.genome}" : ''
     def healthPort = (params.vdj_health_port_base as int) + (task.index as int) - 1
     def healthArg = params.health_server ? "--health-port ${healthPort} --health-hostname \"\$health_host\"" : '--no-health-server'
     """
@@ -32,6 +30,7 @@ process NELRUNE_VDJ {
         --bam ${bam} \\
         --index ${vdj_index} \\
         --out vdj_out \\
+        --min-sequence-overlap ${params.vdj_min_sequence_overlap} \\
         --threads ${params.vdj_threads} \\
         ${bdArg} \\
         ${seqArg} \\

@@ -244,11 +244,11 @@ workflow {
             analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
                 .join(CLONOMAP.out.cells, by: 0)
                 .map { meta, exprs, clonomap_cells -> tuple(meta, exprs, clonomap_cells) }
-            SC_ANALYSE(analysis_input_ch)
+            if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)
         } else {
             analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
                 .map { meta, exprs -> tuple(meta, exprs, exprs) }
-            SC_ANALYSE(analysis_input_ch)
+            if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)
         }
     
     }

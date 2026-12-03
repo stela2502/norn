@@ -42,11 +42,17 @@ class NornSafetyTests(unittest.TestCase):
     def test_ont_vcf_is_staged_and_optional(self):
         main = (ROOT / "main.nf").read_text()
         module = (MODULES / "nelrune_ont.nf").read_text()
-        self.assertIn("file(params.vcf.toString(), checkIfExists: true) : []", main)
+        self.assertIn("requireFile(params.vcf, '--vcf')] : []", main)
         self.assertIn("genome_ch, vcf_ch)", main)
         self.assertIn("path vcf", module)
         self.assertIn("${vcfArg}", module)
         self.assertNotIn("opt('--vcf', params.vcf)", module)
+
+    def test_sc_analyse_skip_all_branches(self):
+        main = (ROOT / "main.nf").read_text()
+        calls = [line.strip() for line in main.splitlines() if "SC_ANALYSE(analysis_input_ch)" in line]
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(all(line.startswith("if (!params.skip_sc_analyse)") for line in calls))
 
     def test_no_groovy_declarations_inside_shell_script(self):
         # A Groovy `def` inside a triple-quoted script becomes a shell command.

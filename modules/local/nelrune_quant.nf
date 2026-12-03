@@ -39,7 +39,6 @@ process NELRUNE_QUANT {
     def maxReadsArg = arg('--max-reads', params.max_reads)
     def readTagArg = listArg('--read-tag-table', params.read_tag_table)
     def bamOutArg = arg('--bam-out', params.bam_out)
-    def featuresArg = listArg('--additional-features', params.additional_features)
     def minUmiCountArg = arg('--min-umi-count', params.min_umi_counts)
     def healthPort = (params.nelrune_health_port_base as int) + (task.index as int) - 1
     def healthArg = params.health_server ? "--health-port ${healthPort} --health-hostname \"\$health_host\"" : '--no-health-server'

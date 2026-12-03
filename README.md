@@ -62,8 +62,10 @@ nextflow run main.nf \
   --vdj_index /refs/lumrik/reference.vdjidx \
   --mapper star \
   --mapper_threads 18 \
-  --nelrune_threads 18 \
+  --nelrune_prepare_threads 18 \
+  --nelrune_quant_threads 18 \
   --vdj_threads 18 \
+  --min_umi_counts 400 \
   --outdir results
 ```
 
@@ -77,6 +79,7 @@ nextflow run main.nf \
   --genome /refs/genome.fa \
   --splice_index /refs/lumrik/reference.splice.idx \
   --vdj_index /refs/lumrik/reference.vdjidx \
+  --min_umi_counts 400 \
   --outdir results \
   -resume
 ```
@@ -116,6 +119,20 @@ on an HPC system:
 Pin `params.container` to a released image tag (or, for maximum reproducibility,
 an OCI digest) rather than `latest`. Public GHCR images can be pulled anonymously
 by Singularity/Nextflow.
+
+To reuse a locally downloaded Lumrik v1.0.4 image on Condor:
+
+```bash
+nextflow run main.nf -profile condor,singularity \
+  --container "$HOME/containers/lumrik-v1.0.4.sif" \
+  --samplesheet samples.csv --genome /refs/genome.fa --gtf /refs/genes.gtf \
+  --splice_index /refs/lumrik/reference.splice.idx \
+  --min_umi_counts 400 --run_vdj false
+```
+
+Use `nextflow run -help` for Nextflow runner options. Pipeline parameters are
+listed in `nextflow.config`. Norn's current VDJ branch uses the same mapper BAM
+as GEX; it does not yet orchestrate separate 10x BCR/TCR FASTQ libraries.
 
 ## Testing
 
