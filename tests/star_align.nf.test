@@ -43,4 +43,47 @@ nextflow_process {
             )
         }
     }
+    test("real STAR command retains unmapped reads") {
+        when {
+            def root = new File(launchDir.toString(), "star-arguments")
+            def prepared = new File(root, "prepare_out/prepared_fastqs")
+            def index = new File(root, "star_index")
+            prepared.mkdirs()
+            index.mkdirs()
+            new File(prepared, "prepared.thread-000.fastq.gz").text = "stub"
+            new File(index, "Genome").text = "stub"
+            // Execute the real module script, substituting only the STAR binary.
+            def fakeStar = new File(root, "fake-star")
+            fakeStar.text = '''#!/usr/bin/env bash
+set -eu
+found=0
+while (( $# )); do
+    if [[ "$1" == --outSAMunmapped ]]; then
+        [[ "${2:-}" == Within ]] || exit 42
+        found=1
+        shift
+    fi
+    shift
+done
+[[ "$found" == 1 ]] || exit 43
+touch star.Aligned.out.bam star.Log.final.out star.Log.progress.out
+printf 'unmapped retained\\n' > star.Log.out
+'''
+            assert fakeStar.setExecutable(true)
+            params {
+                mapper_bin = fakeStar.absolutePath
+                mapper_threads = 1
+            }
+            process {
+                """
+                input[0] = Channel.of([[id: 'test', chemistry: 'bd-v2-384'], file('${prepared.parentFile.absolutePath}', checkIfExists: true)])
+                input[1] = Channel.value(file('${index.absolutePath}', checkIfExists: true))
+                """
+            }
+        }
+        then {
+            assert process.success
+            assert file(process.out.qc[0][2]).text.contains('unmapped retained')
+        }
+    }
 }

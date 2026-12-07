@@ -55,7 +55,7 @@ def lumrikIndexState(value, runtimeId) {
      recordedRuntime: recordedRuntime]
 }
 
-def sampleChannel(samplesheet) {
+def sampleChannel(samplesheet, reuseInputs = false) {
     Channel
         .fromPath(samplesheet, checkIfExists: true)
         .splitCsv(header: true)
@@ -65,6 +65,11 @@ def sampleChannel(samplesheet) {
 
             def chemistry = row.chemistry?.trim()
             if (!chemistry) error("sample ${id}: chemistry is required")
+
+            if (reuseInputs) {
+                if (row.bam?.trim()) error("sample ${id}: reuse supports STAR FASTQ samples only")
+                return tuple([id: id, chemistry: chemistry], [], [])
+            }
 
             if (row.bam?.trim()) {
                 if (row.r1?.trim() || row.r2?.trim()) error("sample ${id}: BAM and FASTQ inputs are mutually exclusive")
@@ -108,6 +113,10 @@ Common options:
                            Current VDJ branch uses the GEX mapper BAM.
                            Required for ONT; separate VDJ FASTQs are not supported.
   --skip_sc_analyse true   Skip downstream expression analysis
+  --skip_quant true        Skip quantification and expression analysis
+  --reuse_prepared true    Reuse published prepared FASTQs
+  --reuse_bam true         Reuse published STAR BAM (also preparation if quantifying)
+  --reuse_from PATH        Intermediate results root (default: outdir)
   --mapper_threads N       Mapper threads (default: ${params.mapper_threads})
   --nelrune_prepare_threads N  Preparation threads (default: ${params.nelrune_prepare_threads})
   --nelrune_quant_threads N    Quantification threads (default: ${params.nelrune_quant_threads})
@@ -141,15 +150,16 @@ workflow {
         exit(0)
     }
     if (!params.samplesheet) error('Use --samplesheet samples.csv')
-    if (params.min_umi_counts == null) error('Use --min_umi_counts <UMIs>; the GEX cell-depth threshold is an explicit required input')
+    if (!params.skip_quant && params.min_umi_counts == null) error('Use --min_umi_counts <UMIs>; the GEX cell-depth threshold is an explicit required input')
 
     // Genome + annotation are Norn's primary reference inputs. By default Norn
     // turns them into all reusable indexes and publishes those as first-class results.
     def gtf = requireFile(params.gtf, '--gtf')
     def genome = requireFile(params.genome, '--genome')
 
-    samples_ch = sampleChannel(params.samplesheet)
+    samples_ch = sampleChannel(params.samplesheet, params.reuse_prepared || params.reuse_bam)
     def ontMode = params.mapper == 'minimap2' || params.ont
+    if (ontMode && (params.reuse_prepared || params.reuse_bam || params.skip_quant)) error('Reuse and skip_quant currently support the STAR FASTQ workflow only')
     if (ontMode && params.run_vdj) error('ONT VDJ handoff is not yet validated; use --run_vdj false')
     if (ontMode && params.mapper_paired) error('ONT genomic mapping requires single-read mapping; disable --mapper_paired')
     if (!['star', 'minimap2'].contains(params.mapper)) error('Norn supports --mapper star or minimap2')
@@ -165,7 +175,9 @@ workflow {
     // Mapper reference. For STAR, --mapper_index is a persistent index location:
     // reuse a complete index there, or build/publish one there when the path is
     // missing or empty. Without --mapper_index, keep the normal result location.
-    if (ontMode && params.mapper == 'minimap2') {
+    if (params.reuse_bam) {
+        log.info '  STAR mapping: reusing published BAMs'
+    } else if (ontMode && params.mapper == 'minimap2') {
         def indexPath = params.mapper_index ?: "${params.outdir}/reference/minimap2/GRCh38.splice.mmi"
         def idx = java.nio.file.Paths.get(indexPath.toString()).toAbsolutePath().normalize()
         if (java.nio.file.Files.isRegularFile(idx) && java.nio.file.Files.size(idx) > 0L) {
@@ -209,32 +221,34 @@ workflow {
     // Lumrik indexes are persistent reference infrastructure, never analysis outputs.
     // Their configured locations are authoritative: reuse them when valid or rebuild
     // them in place when missing/stale, but never fall back to params.outdir.
-    if (!params.splice_index) {
-        error("--splice_index is required; provide the authoritative persistent Lumrik splice-index path")
-    }
-    def requestedSpliceIndex = params.splice_index
-    def spliceState = lumrikIndexState(requestedSpliceIndex, params.container)
-    if (spliceState.valid) {
-        log.info "  splice index: reusing ${spliceState.path} (${spliceState.recordedRuntime})"
-        splice_idx_ch = Channel.value(file(spliceState.path.toString(), checkIfExists: true))
-    } else {
-        if (spliceState.exists && !spliceState.empty && !spliceState.runtimeMatch) {
-            log.info "  splice index: rebuilding ${spliceState.path} (missing/stale Lumrik runtime marker; current ${params.container})"
-        } else if (spliceState.exists && !spliceState.empty) {
-            error("Splice index path exists but is not a regular non-empty file: ${spliceState.path}. Remove/rename it or provide a valid splice index.")
+    if (!params.skip_quant) {
+        if (!params.splice_index) {
+            error("--splice_index is required; provide the authoritative persistent Lumrik splice-index path")
         }
-        def indexPath = spliceState.path
-        def indexParent = indexPath.parent
-        if (indexParent == null) error("Unable to determine parent directory for splice index: ${indexPath}")
+        def requestedSpliceIndex = params.splice_index
+        def spliceState = lumrikIndexState(requestedSpliceIndex, params.container)
+        if (spliceState.valid) {
+            log.info "  splice index: reusing ${spliceState.path} (${spliceState.recordedRuntime})"
+            splice_idx_ch = Channel.value(file(spliceState.path.toString(), checkIfExists: true))
+        } else {
+            if (spliceState.exists && !spliceState.empty && !spliceState.runtimeMatch) {
+                log.info "  splice index: rebuilding ${spliceState.path} (missing/stale Lumrik runtime marker; current ${params.container})"
+            } else if (spliceState.exists && !spliceState.empty) {
+                error("Splice index path exists but is not a regular non-empty file: ${spliceState.path}. Remove/rename it or provide a valid splice index.")
+            }
+            def indexPath = spliceState.path
+            def indexParent = indexPath.parent
+            if (indexParent == null) error("Unable to determine parent directory for splice index: ${indexPath}")
 
-        log.info "  splice index: building ${indexPath}"
-        BUILD_SPLICE_INDEX(
-            gtf_ch,
-            Channel.value(indexParent.toString()),
-            Channel.value(indexPath.fileName.toString()),
-            Channel.value(params.container.toString())
-        )
-        splice_idx_ch = BUILD_SPLICE_INDEX.out.index
+            log.info "  splice index: building ${indexPath}"
+            BUILD_SPLICE_INDEX(
+                gtf_ch,
+                Channel.value(indexParent.toString()),
+                Channel.value(indexPath.fileName.toString()),
+                Channel.value(params.container.toString())
+            )
+            splice_idx_ch = BUILD_SPLICE_INDEX.out.index
+        }
     }
 
     // VDJ reference follows the same authoritative persistent-index semantics.
@@ -275,15 +289,37 @@ workflow {
         analysis_input_ch = NELRUNE_ONT.out.filtered_exprs.map { meta, exprs -> tuple(meta, exprs, exprs) }
         if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)
     } else {
-        NELRUNE_PREPARE(samples_ch)
-        STAR_ALIGN(NELRUNE_PREPARE.out.prepared, mapper_idx_ch)
-    
-        quant_input_ch = STAR_ALIGN.out.bam
-            .join(NELRUNE_PREPARE.out.prepared, by: 0)
-            .map { meta, bam, prepare_dir -> tuple(meta, bam, prepare_dir) }
-    
-        NELRUNE_QUANT(quant_input_ch, splice_idx_ch, genome_ch, vcf_ch)
-    
+        def reuseRoot = params.reuse_from ?: params.outdir
+        if (params.reuse_prepared || params.reuse_bam) {
+            if (!params.reuse_bam || !params.skip_quant) {
+                prepared_ch = samples_ch.map { meta, reads, mates ->
+                    def dir = requireFile("${reuseRoot}/${meta.id}/prepare/prepare_out", 'published prepare_out')
+                    def shards = file("${dir}/prepared_fastqs/prepared.thread-*.fastq.gz", checkIfExists: true)
+                    if (!params.skip_quant) {
+                        requireFile("${dir}/prepare-manifest.tsv", 'prepare manifest')
+                        requireFile("${dir}/feature_observations.bin", 'feature observations')
+                    }
+                    tuple(meta, dir)
+                }
+            }
+        } else {
+            NELRUNE_PREPARE(samples_ch)
+            prepared_ch = NELRUNE_PREPARE.out.prepared
+        }
+        if (params.reuse_bam) {
+            bam_ch = samples_ch.map { meta, reads, mates ->
+                tuple(meta, requireFile("${reuseRoot}/${meta.id}/star/nelrune.mapper.bam", 'published STAR BAM'))
+            }
+        } else {
+            STAR_ALIGN(prepared_ch, mapper_idx_ch)
+            bam_ch = STAR_ALIGN.out.bam
+        }
+        if (!params.skip_quant) {
+            quant_input_ch = bam_ch.join(prepared_ch, by: 0)
+                .map { meta, bam, prepare_dir -> tuple(meta, bam, prepare_dir) }
+            NELRUNE_QUANT(quant_input_ch, splice_idx_ch, genome_ch, vcf_ch)
+        }
+
         if (params.run_vdj) {
             // A model vault enables optional AA model-space analysis in ClonoMap.
             // Pass an empty list when absent so Nextflow stages no vault file.
@@ -293,13 +329,15 @@ workflow {
     
             // VDJ is an independent biological assay. Feed it the mapper BAM directly;
             // GEX cell calling must not determine which receptor-bearing cells are inspected.
-            NELRUNE_VDJ(STAR_ALIGN.out.bam, vdj_idx_ch)
+            NELRUNE_VDJ(bam_ch, vdj_idx_ch)
             CLONOMAP(NELRUNE_VDJ.out.tables, clonomap_vault_ch)
-            analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
+            if (!params.skip_quant && !params.skip_sc_analyse) {
+                analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
                 .join(CLONOMAP.out.cells, by: 0)
                 .map { meta, exprs, clonomap_cells -> tuple(meta, exprs, clonomap_cells) }
-            if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)
-        } else {
+                SC_ANALYSE(analysis_input_ch)
+            }
+        } else if (!params.skip_quant && !params.skip_sc_analyse) {
             analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
                 .map { meta, exprs -> tuple(meta, exprs, exprs) }
             if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)

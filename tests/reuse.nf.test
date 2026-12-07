@@ -1,0 +1,402 @@
+nextflow_pipeline {
+    name "Norn explicit intermediate reuse"
+    script "../main.nf"
+    tag "pipeline"
+    tag "reuse"
+    tag "stub"
+
+    test("default workflow runs every stage") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq")
+            def r2 = new File(launchDir.toString(), "R2.fastq")
+            r1.text = r2.text = "@stub\nACGT\n+\nIIII\n"
+            sheet.text = "sample,r1,r2,chemistry\ntest,${r1.absolutePath},${r2.absolutePath},bd-v2-384\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = 1
+                reuse_prepared = false
+                reuse_bam = false
+                reuse_from = null
+                skip_quant = false
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_PREPARE', 'NELRUNE_QUANT', 'NELRUNE_VDJ', 'SC_ANALYSE', 'STAR_ALIGN']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+        }
+    }
+
+    test("reuse prepared with quantification") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            def prepared = new File(reuseRoot, "test/prepare/prepare_out")
+            def shards = new File(prepared, "prepared_fastqs")
+            shards.mkdirs()
+            new File(shards, "prepared.thread-000.fastq.gz").text = "stub shard"
+            new File(prepared, "prepare-manifest.tsv").text = "stub manifest"
+            new File(prepared, "feature_observations.bin").text = "stub observations"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = 1
+                reuse_prepared = true
+                reuse_bam = false
+                reuse_from = null
+                skip_quant = false
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_QUANT', 'NELRUNE_VDJ', 'SC_ANALYSE', 'STAR_ALIGN']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+        }
+    }
+
+    test("reuse BAM with quantification") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            def prepared = new File(reuseRoot, "test/prepare/prepare_out")
+            def shards = new File(prepared, "prepared_fastqs")
+            shards.mkdirs()
+            new File(shards, "prepared.thread-000.fastq.gz").text = "stub shard"
+            new File(prepared, "prepare-manifest.tsv").text = "stub manifest"
+            new File(prepared, "feature_observations.bin").text = "stub observations"
+            def existingBam = new File(reuseRoot, "test/star/nelrune.mapper.bam")
+            existingBam.parentFile.mkdirs()
+            existingBam.text = "original BAM sentinel"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = 1
+                reuse_prepared = false
+                reuse_bam = true
+                reuse_from = null
+                skip_quant = false
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_QUANT', 'NELRUNE_VDJ', 'SC_ANALYSE']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert new File(outputDir.toString(), "results/test/star/nelrune.mapper.bam").text == "original BAM sentinel"
+        }
+    }
+
+    test("skip quantification with fresh inputs") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq")
+            def r2 = new File(launchDir.toString(), "R2.fastq")
+            r1.text = r2.text = "@stub\nACGT\n+\nIIII\n"
+            sheet.text = "sample,r1,r2,chemistry\ntest,${r1.absolutePath},${r2.absolutePath},bd-v2-384\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = null
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = null
+                reuse_prepared = false
+                reuse_bam = false
+                reuse_from = null
+                skip_quant = true
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_PREPARE', 'NELRUNE_VDJ', 'STAR_ALIGN']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert !path("${outputDir}/results/test/nelrune").exists()
+            assert !path("${outputDir}/results/test/sc_analysis").exists()
+        }
+    }
+
+    test("reuse prepared and skip quantification") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            def prepared = new File(reuseRoot, "test/prepare/prepare_out")
+            def shards = new File(prepared, "prepared_fastqs")
+            shards.mkdirs()
+            new File(shards, "prepared.thread-000.fastq.gz").text = "stub shard"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = null
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = null
+                reuse_prepared = true
+                reuse_bam = false
+                reuse_from = null
+                skip_quant = true
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_VDJ', 'STAR_ALIGN']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert !path("${outputDir}/results/test/nelrune").exists()
+            assert !path("${outputDir}/results/test/sc_analysis").exists()
+        }
+    }
+
+    test("reuse BAM only and skip quantification") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            def existingBam = new File(reuseRoot, "test/star/nelrune.mapper.bam")
+            existingBam.parentFile.mkdirs()
+            existingBam.text = "original BAM sentinel"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = null
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = null
+                reuse_prepared = false
+                reuse_bam = true
+                reuse_from = null
+                skip_quant = true
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_VDJ']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert !path("${outputDir}/results/test/nelrune").exists()
+            assert !path("${outputDir}/results/test/sc_analysis").exists()
+            assert new File(outputDir.toString(), "results/test/star/nelrune.mapper.bam").text == "original BAM sentinel"
+        }
+    }
+
+    test("reuse from a separate results directory") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "previous-results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            def prepared = new File(reuseRoot, "test/prepare/prepare_out")
+            def shards = new File(prepared, "prepared_fastqs")
+            shards.mkdirs()
+            new File(shards, "prepared.thread-000.fastq.gz").text = "stub shard"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = null
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = null
+                reuse_prepared = true
+                reuse_bam = false
+                reuse_from = reuseRoot.absolutePath
+                skip_quant = true
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_VDJ', 'STAR_ALIGN']
+            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert !path("${outputDir}/results/test/nelrune").exists()
+            assert !path("${outputDir}/results/test/sc_analysis").exists()
+        }
+    }
+
+    test("missing prepared FASTQ shards fail") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "previous-results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            def prepared = new File(reuseRoot, "test/prepare/prepare_out")
+            def shards = new File(prepared, "prepared_fastqs")
+            shards.mkdirs()
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = null
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = null
+                reuse_prepared = true
+                reuse_bam = false
+                reuse_from = reuseRoot.absolutePath
+                skip_quant = true
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert !workflow.success
+        }
+    }
+
+    test("missing reused BAM fails") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "previous-results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            // Deliberately unavailable raw reads: reuse must not resolve these paths.
+            sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = null
+                vdj_index = "${outputDir}/reference-cache/vdj.idx"
+                min_umi_counts = null
+                reuse_prepared = false
+                reuse_bam = true
+                reuse_from = reuseRoot.absolutePath
+                skip_quant = true
+                skip_sc_analyse = false
+                run_vdj = true
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert !workflow.success
+        }
+    }
+
+    test("disable VDJ and retain expression analysis") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def reuseRoot = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "samples.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq")
+            def r2 = new File(launchDir.toString(), "R2.fastq")
+            r1.text = r2.text = "@stub\nACGT\n+\nIIII\n"
+            sheet.text = "sample,r1,r2,chemistry\ntest,${r1.absolutePath},${r2.absolutePath},bd-v2-384\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                vdj_index = null
+                min_umi_counts = 1
+                reuse_prepared = false
+                reuse_bam = false
+                reuse_from = null
+                skip_quant = false
+                skip_sc_analyse = false
+                run_vdj = false
+                health_server = false
+                clonomap_vault = null
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'NELRUNE_PREPARE', 'NELRUNE_QUANT', 'SC_ANALYSE', 'STAR_ALIGN']
+        }
+    }
+}

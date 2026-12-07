@@ -29,6 +29,7 @@ process STAR_ALIGN {
         --readFilesCommand zcat \\
         --outSAMtype BAM Unsorted \\
         --outSAMattributes NH HI AS nM \\
+        --outSAMunmapped Within \\
         --outReadsUnmapped None \\
         --outFileNamePrefix star. \\
         ${mapperOptions}
