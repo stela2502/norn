@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Real, non-stub Norn ONT test against the Lumrik reference-backed experiment.
-# Requires: nextflow, samtools, python3, and a Nelrune binary with materialize-norn-test-data.
+# Requires: nextflow, samtools, python3, and sc-simulate.
 # For containers, set NORN_PROFILE=local,apptainer or local,docker.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE="$ROOT/tests/data/ont_reference_fixture"
 OUT="${NORN_FIXTURE_OUT:-$ROOT/target/ont-reference-fixture}"
-NELRUNE_BIN="${NELRUNE_BIN:-nelrune}"
+SC_SIMULATE_BIN="${SC_SIMULATE_BIN:-sc-simulate}"
 NORN_PROFILE="${NORN_PROFILE:-local,apptainer}"
 : "${LUMRIK_IMAGE:?Set LUMRIK_IMAGE to the newly published ghcr.io/stela2502/lumrik:v... image}"
 mkdir -p "$OUT" "$OUT/generated" "$OUT/indexes" "$OUT/results" "$OUT/fixture_source"
@@ -16,7 +16,7 @@ for name in genome.fa.gz genes.gtf.gz variants.vcf.gz; do
     base64 -d "$FIXTURE/$name.b64" > "$OUT/fixture_source/$name"
 done
 
-"$NELRUNE_BIN" materialize-norn-test-data --config "$OUT/fixture_source/experiment.yaml" --out "$OUT/generated"
+"$SC_SIMULATE_BIN" --config "$OUT/fixture_source/experiment.yaml" --out "$OUT/generated"
 
 # Preserve the actual 43 sequences and read IDs; create a valid unaligned BAM.
 python3 - "$OUT/generated/ont_reads.fastq" "$OUT/reads.sam" <<'PYTHON'
@@ -70,6 +70,6 @@ for mapper in minimap2 star; do
         --outdir "$OUT/results/$mapper" "$@"
 
     python3 "$ROOT/tests/assert_ont_reference_fixture.py" \
-        "$OUT/results/$mapper/ont_fixture/nelrune/nelrune_out"
+        "$OUT/results/$mapper/ont_fixture/nelrune"
 done
 printf '[norn fixture] PASS: minimap2 and STAR recovered the expected transcript, SNPs and UMIs\n'

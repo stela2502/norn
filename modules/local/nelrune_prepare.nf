@@ -15,7 +15,10 @@ def listArg(flag, value) {
 process NELRUNE_PREPARE {
     tag { "${meta.id}" }
     debug { params.health_server as boolean }
-    publishDir { "${params.outdir}/${meta.id}/prepare" }, mode: params.publish_mode
+    // Publish the complete directory once, under its public name.
+    // Individual channel outputs remain available to downstream tasks.
+    publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode,
+        saveAs: { name -> name == 'prepare_out' ? 'prepare' : null }
 
     input:
     tuple val(meta), path(r1), path(r2)

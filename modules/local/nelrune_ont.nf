@@ -8,7 +8,10 @@ def flag(name, value) {
 
 process NELRUNE_ONT {
     tag { "${meta.id}" }
-    publishDir { "${params.outdir}/${meta.id}/nelrune" }, mode: params.publish_mode
+    // Publish the complete directory once, under its public name.
+    // Individual channel outputs remain available to downstream tasks.
+    publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode,
+        saveAs: { name -> name == 'nelrune_out' ? 'nelrune' : null }
     input:
     tuple val(meta), path(bam)
     path mapper_index
@@ -17,6 +20,7 @@ process NELRUNE_ONT {
     path vcf
     output:
     tuple val(meta), path('nelrune_out/filtered/exprs'), emit: filtered_exprs
+    tuple val(meta), path('nelrune_out/nelrune.mapper.bam'), emit: bam
     // Publish the complete Nelrune output, including novel transcripts and SNP evidence.
     tuple val(meta), path('nelrune_out'), emit: full_results
     tuple val(meta), path('nelrune_out/nelrune-report.txt'), optional: true, emit: qc
@@ -58,6 +62,6 @@ process NELRUNE_ONT {
     stub:
     """
     mkdir -p nelrune_out/filtered/exprs
-    touch nelrune_out/filtered/exprs/matrix.mtx.gz nelrune_out/filtered/exprs/barcodes.tsv.gz nelrune_out/filtered/exprs/features.tsv.gz nelrune_out/nelrune-report.txt
+    touch nelrune_out/nelrune.mapper.bam nelrune_out/filtered/exprs/matrix.mtx.gz nelrune_out/filtered/exprs/barcodes.tsv.gz nelrune_out/filtered/exprs/features.tsv.gz nelrune_out/nelrune-report.txt
     """
 }

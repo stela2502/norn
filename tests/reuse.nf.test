@@ -38,8 +38,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_PREPARE', 'NELRUNE_QUANT', 'NELRUNE_VDJ', 'SC_ANALYSE', 'STAR_ALIGN']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
         }
     }
 
@@ -51,7 +51,7 @@ nextflow_pipeline {
             def sheet = new File(launchDir.toString(), "samples.csv")
             // Deliberately unavailable raw reads: reuse must not resolve these paths.
             sheet.text = "sample,r1,r2,chemistry\ntest,/missing/raw_R1.fastq,/missing/raw_R2.fastq,bd-v2-384\n"
-            def prepared = new File(reuseRoot, "test/prepare/prepare_out")
+            def prepared = new File(reuseRoot, "test/prepare")
             def shards = new File(prepared, "prepared_fastqs")
             shards.mkdirs()
             new File(shards, "prepared.thread-000.fastq.gz").text = "stub shard"
@@ -80,8 +80,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_QUANT', 'NELRUNE_VDJ', 'SC_ANALYSE', 'STAR_ALIGN']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
         }
     }
 
@@ -125,8 +125,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_QUANT', 'NELRUNE_VDJ', 'SC_ANALYSE']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
             assert new File(outputDir.toString(), "results/test/star/nelrune.mapper.bam").text == "original BAM sentinel"
         }
     }
@@ -164,8 +164,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_PREPARE', 'NELRUNE_VDJ', 'STAR_ALIGN']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
             assert !path("${outputDir}/results/test/nelrune").exists()
             assert !path("${outputDir}/results/test/sc_analysis").exists()
         }
@@ -206,8 +206,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_VDJ', 'STAR_ALIGN']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
             assert !path("${outputDir}/results/test/nelrune").exists()
             assert !path("${outputDir}/results/test/sc_analysis").exists()
         }
@@ -247,8 +247,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_VDJ']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
             assert !path("${outputDir}/results/test/nelrune").exists()
             assert !path("${outputDir}/results/test/sc_analysis").exists()
             assert new File(outputDir.toString(), "results/test/star/nelrune.mapper.bam").text == "original BAM sentinel"
@@ -290,8 +290,8 @@ nextflow_pipeline {
             assert workflow.success
             def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
             assert names.sort() == ['BUILD_STAR_INDEX', 'BUILD_VDJ_INDEX', 'CLONOMAP', 'NELRUNE_VDJ', 'STAR_ALIGN']
-            assert path("${outputDir}/results/test/vdj/vdj_out/vdj_calls.tsv").exists()
-            assert path("${outputDir}/results/test/clonomap/clonomap_out/cells.tsv").exists()
+            assert path("${outputDir}/results/test/vdj/vdj_calls.tsv").exists()
+            assert path("${outputDir}/results/test/clonomap/cells.tsv").exists()
             assert !path("${outputDir}/results/test/nelrune").exists()
             assert !path("${outputDir}/results/test/sc_analysis").exists()
         }

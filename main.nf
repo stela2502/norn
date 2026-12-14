@@ -160,7 +160,8 @@ workflow {
     samples_ch = sampleChannel(params.samplesheet, params.reuse_prepared || params.reuse_bam)
     def ontMode = params.mapper == 'minimap2' || params.ont
     if (ontMode && (params.reuse_prepared || params.reuse_bam || params.skip_quant)) error('Reuse and skip_quant currently support the STAR FASTQ workflow only')
-    if (ontMode && params.run_vdj) error('ONT VDJ handoff is not yet validated; use --run_vdj false')
+    def runVdj = params.run_vdj.toString().toBoolean()
+    if (ontMode && runVdj) log.warn('ONT VDJ analysis is currently untested; results have not been validated.')
     if (ontMode && params.mapper_paired) error('ONT genomic mapping requires single-read mapping; disable --mapper_paired')
     if (!['star', 'minimap2'].contains(params.mapper)) error('Norn supports --mapper star or minimap2')
     samples_ch = samples_ch.map { meta, reads, mates ->
@@ -252,7 +253,7 @@ workflow {
     }
 
     // VDJ reference follows the same authoritative persistent-index semantics.
-    if (params.run_vdj) {
+    if (runVdj) {
         if (!params.vdj_index) {
             error("--vdj_index is required when --run_vdj is enabled; provide the authoritative persistent Lumrik VDJ-index path")
         }
@@ -286,14 +287,17 @@ workflow {
     if (ontMode) {
         ont_input_ch = samples_ch.map { meta, bams, unused -> tuple(meta, bams[0]) }
         NELRUNE_ONT(ont_input_ch, mapper_idx_ch, splice_idx_ch, genome_ch, vcf_ch)
-        analysis_input_ch = NELRUNE_ONT.out.filtered_exprs.map { meta, exprs -> tuple(meta, exprs, exprs) }
-        if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)
+        bam_ch = NELRUNE_ONT.out.bam
+        exprs_ch = NELRUNE_ONT.out.filtered_exprs
     } else {
         def reuseRoot = params.reuse_from ?: params.outdir
         if (params.reuse_prepared || params.reuse_bam) {
             if (!params.reuse_bam || !params.skip_quant) {
                 prepared_ch = samples_ch.map { meta, reads, mates ->
-                    def dir = requireFile("${reuseRoot}/${meta.id}/prepare/prepare_out", 'published prepare_out')
+                    def publicDir = "${reuseRoot}/${meta.id}/prepare"
+                    // Prefer the normalized layout; accept results from older Norn releases.
+                    def dir = requireFile(file("${publicDir}/prepared_fastqs").isDirectory()
+                        ? publicDir : "${publicDir}/prepare_out", 'published preparation directory')
                     def shards = file("${dir}/prepared_fastqs/prepared.thread-*.fastq.gz", checkIfExists: true)
                     if (!params.skip_quant) {
                         requireFile("${dir}/prepare-manifest.tsv", 'prepare manifest')
@@ -320,29 +324,23 @@ workflow {
             NELRUNE_QUANT(quant_input_ch, splice_idx_ch, genome_ch, vcf_ch)
         }
 
-        if (params.run_vdj) {
-            // A model vault enables optional AA model-space analysis in ClonoMap.
-            // Pass an empty list when absent so Nextflow stages no vault file.
-            clonomap_vault_ch = Channel.value(params.clonomap_vault
-                ? [requireFile(params.clonomap_vault, '--clonomap_vault')]
-                : [])
-    
-            // VDJ is an independent biological assay. Feed it the mapper BAM directly;
-            // GEX cell calling must not determine which receptor-bearing cells are inspected.
-            NELRUNE_VDJ(bam_ch, vdj_idx_ch)
-            CLONOMAP(NELRUNE_VDJ.out.tables, clonomap_vault_ch)
-            if (!params.skip_quant && !params.skip_sc_analyse) {
-                analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
-                .join(CLONOMAP.out.cells, by: 0)
-                .map { meta, exprs, clonomap_cells -> tuple(meta, exprs, clonomap_cells) }
-                SC_ANALYSE(analysis_input_ch)
-            }
-        } else if (!params.skip_quant && !params.skip_sc_analyse) {
-            analysis_input_ch = NELRUNE_QUANT.out.filtered_exprs
-                .map { meta, exprs -> tuple(meta, exprs, exprs) }
-            if (!params.skip_sc_analyse) SC_ANALYSE(analysis_input_ch)
-        }
-    
+        if (!params.skip_quant) exprs_ch = NELRUNE_QUANT.out.filtered_exprs
     }
 
+    if (runVdj) {
+        clonomap_vault_ch = Channel.value(params.clonomap_vault
+            ? [requireFile(params.clonomap_vault, '--clonomap_vault')]
+            : [])
+        NELRUNE_VDJ(bam_ch, vdj_idx_ch)
+        CLONOMAP(NELRUNE_VDJ.out.tables, clonomap_vault_ch)
+    }
+    if (!params.skip_quant && !params.skip_sc_analyse) {
+        if (runVdj) {
+            analysis_input_ch = exprs_ch.join(CLONOMAP.out.cells, by: 0)
+                .map { meta, exprs, cells -> tuple(meta, exprs, cells) }
+        } else {
+            analysis_input_ch = exprs_ch.map { meta, exprs -> tuple(meta, exprs, exprs) }
+        }
+        SC_ANALYSE(analysis_input_ch)
+    }
 }

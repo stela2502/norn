@@ -177,3 +177,26 @@ are retained under `target/ont-reference-fixture/` and excluded from Git.
 Run `norn --help` or `nextflow run . --help` to display Norn parameters without starting an analysis. Native Nextflow runner help remains available via `nextflow run -help`.
 
 Test pipeline help with `bash tests/test_help_cli.sh` in addition to `nf-test test`.
+
+## Published sample outputs
+
+Each enabled stage publishes directly into its sample directory, without an
+additional command-output wrapper:
+
+```text
+results/<sample>/
+  prepare/
+  star/
+  nelrune/
+    raw/
+    filtered/
+  vdj/
+  clonomap/
+  sc_analysis/
+```
+
+The complete tool output is published for Nelrune and Clonomap. Internal task
+paths and downstream channels are unchanged. Explicit preparation reuse accepts
+both `prepare/` and the legacy `prepare/prepare_out/` layout. Existing published
+results are not migrated or deleted; use a fresh output directory for a clean
+layout.

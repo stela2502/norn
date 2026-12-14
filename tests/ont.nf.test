@@ -18,7 +18,8 @@ ont_test,${projectDir}/tests/data/test_R1.fastq,tenx-three-prime-v3
                 outdir = "${outputDir}/results"
                 mapper_index = "${outputDir}/reference-cache/genome.splice.mmi"
                 splice_index = "${outputDir}/reference-cache/reference.splice.idx"
-                run_vdj = false
+                run_vdj = true
+                vdj_index = "${outputDir}/reference-cache/reference.vdj.idx"
                 health_server = false
                 min_umi_counts = 1
             }
@@ -27,7 +28,9 @@ ont_test,${projectDir}/tests/data/test_R1.fastq,tenx-three-prime-v3
             assertAll(
                 { assert workflow.success },
                 { assert path("${outputDir}/reference-cache/genome.splice.mmi").exists() },
-                { assert path("${outputDir}/results/ont_test/nelrune/nelrune_out/filtered/exprs/matrix.mtx.gz").exists() },
+                { assert path("${outputDir}/results/ont_test/nelrune/filtered/exprs/matrix.mtx.gz").exists() },
+                { assert path("${outputDir}/results/ont_test/vdj/vdj_calls.tsv").exists() },
+                { assert path("${outputDir}/results/ont_test/clonomap/cells.tsv").exists() },
                 { assert path("${outputDir}/results/ont_test/sc_analysis/.stub").exists() }
             )
         }

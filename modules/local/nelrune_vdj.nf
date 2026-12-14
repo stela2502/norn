@@ -1,13 +1,17 @@
 process NELRUNE_VDJ {
     tag { "${meta.id}" }
     debug { params.health_server as boolean }
-    publishDir { "${params.outdir}/${meta.id}/vdj" }, mode: params.publish_mode
+    // Publish the complete directory once, under its public name.
+    // Individual channel outputs remain available to downstream tasks.
+    publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode,
+        saveAs: { name -> name == 'vdj_out' ? 'vdj' : null }
 
     input:
     tuple val(meta), path(bam)
     path vdj_index
 
     output:
+    tuple val(meta), path('vdj_out'), emit: full_results
     tuple val(meta), path('vdj_out/vdj_calls.tsv'), path('vdj_out/vdj_receptors.tsv'), path('vdj_out/airr_rearrangements.tsv'), path('vdj_out/vdj-mapping-info.txt'), emit: tables
     tuple val(meta), path('vdj_out/vdj_observed.fasta'), path('vdj_out/vdj_naive.fasta'), optional: true, emit: sequences
     tuple val(meta), path('vdj_out/vdjlog.jaml'), path('vdj_out/vdj.log.html'), emit: run_log

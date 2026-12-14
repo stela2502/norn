@@ -15,7 +15,10 @@ def listArg(flag, value) {
 process NELRUNE_QUANT {
     tag { "${meta.id}" }
     debug { params.health_server as boolean }
-    publishDir { "${params.outdir}/${meta.id}/nelrune" }, mode: params.publish_mode
+    // Publish the complete directory once, under its public name.
+    // Individual channel outputs remain available to downstream tasks.
+    publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode,
+        saveAs: { name -> name == 'nelrune_out' ? 'nelrune' : null }
 
     input:
     tuple val(meta), path(bam), path(prepare_dir)
@@ -24,6 +27,7 @@ process NELRUNE_QUANT {
     path vcf
 
     output:
+    tuple val(meta), path('nelrune_out'), emit: full_results
     tuple val(meta), path('nelrune_out/filtered/exprs'), emit: filtered_exprs
     tuple val(meta), path('nelrune_out/filtered/exonic_exprs'), emit: filtered_exonic_exprs
     tuple val(meta), path('nelrune_out/filtered/intronic_exprs'), emit: filtered_intronic_exprs
