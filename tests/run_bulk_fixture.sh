@@ -2,9 +2,8 @@
 # Real integration test: intentionally no -stub and no -resume.
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-PROFILE=${NORN_PROFILE:-local,apptainer}
-OUT=$(mktemp -d "${TMPDIR:-/tmp}/norn-bulk.XXXXXXXX")
-echo "Bulk test artifacts: $OUT"
+source "$ROOT/tests/functional_common.sh"
+functional_init bulk nelrune sc-mut-search gtf-splice-index
 python3 "$ROOT/tests/bulk_fixture.py" generate "$OUT"
 cat > "$OUT/test.config" <<CONFIG
 process {
@@ -17,8 +16,6 @@ process {
 }
 CONFIG
 cd "$OUT"
-image_args=()
-if [[ -n ${LUMRIK_IMAGE:-} ]]; then image_args=(--container "$LUMRIK_IMAGE"); fi
 common=( -profile "$PROFILE" -c "$OUT/test.config" "${image_args[@]}"
     --samplesheet "$OUT/samples.tsv" --genome "$OUT/genome.fa" --gtf "$OUT/genes.gtf"
     --analysis_type bulk --mapper star --mapper_index "$OUT/indexes/star"

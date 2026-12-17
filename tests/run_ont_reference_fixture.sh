@@ -6,17 +6,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE="$ROOT/tests/data/ont_reference_fixture"
-OUT="${NORN_FIXTURE_OUT:-$ROOT/target/ont-reference-fixture}"
-SC_SIMULATE_BIN="${SC_SIMULATE_BIN:-sc-simulate}"
-NORN_PROFILE="${NORN_PROFILE:-local,apptainer}"
-: "${LUMRIK_IMAGE:?Set LUMRIK_IMAGE to the newly published ghcr.io/stela2502/lumrik:v... image}"
+source "$ROOT/tests/functional_common.sh"
+functional_init ont sc-simulate nelrune gtf-splice-index
 mkdir -p "$OUT" "$OUT/generated" "$OUT/indexes" "$OUT/results" "$OUT/fixture_source"
 cp "$FIXTURE/experiment.yaml" "$OUT/fixture_source/experiment.yaml"
 for name in genome.fa.gz genes.gtf.gz variants.vcf.gz; do
     base64 -d "$FIXTURE/$name.b64" > "$OUT/fixture_source/$name"
 done
 
-"$SC_SIMULATE_BIN" --config "$OUT/fixture_source/experiment.yaml" --out "$OUT/generated"
+"${runtime[@]}" sc-simulate --config "$OUT/fixture_source/experiment.yaml" --out "$OUT/generated"
 
 # Preserve the actual 43 sequences and read IDs; create a valid unaligned BAM.
 python3 - "$OUT/generated/ont_reads.fastq" "$OUT/reads.sam" <<'PYTHON'
@@ -35,11 +33,11 @@ with open(fastq) as src, open(sam, 'w') as dst:
         count += 1
     assert count == 43, f'Expected 43 synthetic reads, got {count}'
 PYTHON
-samtools view -b -o "$OUT/ont_reads.bam" "$OUT/reads.sam"
-[[ "$(samtools view -c "$OUT/ont_reads.bam")" == 43 ]]
+"${runtime[@]}" samtools view -b -o "$OUT/ont_reads.bam" "$OUT/reads.sam"
+[[ "$("${runtime[@]}" samtools view -c "$OUT/ont_reads.bam")" == 43 ]]
 printf 'sample,bam,chemistry\nont_fixture,%s,tenx-three-prime-v3\n' "$OUT/ont_reads.bam" > "$OUT/samplesheet.csv"
 
-cd "$ROOT"
+cd "$OUT"
 # Exercise both ONT mapper branches with the same BAM and biological truth.
 # Each mapper has its own output and index directory; the Lumrik splice index is shared.
 for mapper in minimap2 star; do
@@ -48,8 +46,8 @@ for mapper in minimap2 star; do
     if [[ "$mapper" == star ]]; then
         mapper_index="$OUT/indexes/star"
     fi
-    nextflow run main.nf -profile "$NORN_PROFILE" -c "$ROOT/tests/ont_reference_resources.config" \
-        --container "$LUMRIK_IMAGE" \
+    nextflow run "$ROOT/main.nf" -profile "$PROFILE" -c "$ROOT/tests/ont_reference_resources.config" \
+        "${image_args[@]}" \
         --samplesheet "$OUT/samplesheet.csv" \
         --ont true \
         --mapper "$mapper" \

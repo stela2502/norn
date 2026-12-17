@@ -254,3 +254,25 @@ not enter the VCF. Both samples must yield 24 expression fragments and exact
 REF/ALT counts (16/8 and 24/0). A second invocation reuses the published BAMs
 and VCF without remapping. Temporary artifacts are retained for diagnosis.
 This test is separate from the fast `nf-test test` stub suite.
+
+### Functional test runtime selection
+
+`make test` retains the pure nf-test suite. The real fixtures run independently:
+
+```bash
+make test-functional-local FUNCTIONAL_CASES='bulk ont' LUMRIK_BIN_DIR=../lumrik/target/release
+make test-functional-container FUNCTIONAL_CASES='bulk ont' LUMRIK_IMAGE=ghcr.io/stela2502/lumrik:v1.5.2
+make test-functional-container CONTAINER_PROFILE=local,singularity FUNCTIONAL_CASES=bulk
+make test-all DREAM_OMMVERSE_INDEX=/absolute/path/to/ommverse.index
+```
+
+The default functional cases are `bulk ont dream`. Bulk and ONT generate reads
+on demand; DREAM uses `sc-simulate --dream` and requires an Ommverse index
+(and optionally `DREAM_IMGT`). Its referenced resources must be accessible to
+the container; alternatively set `DREAM_FIXTURE` to an existing complete fixture.
+Local mode requires local STAR, minimap2 and samtools as appropriate, plus the
+Lumrik release binaries. Container mode uses the selected image for simulation
+and direct tool calls as well as Nextflow tasks. Python and Nextflow are host
+requirements in both modes. Nextflow container downloads use a shared cache
+(`NORN_CONTAINER_CACHE`, or the standard NXF cache environment variables).
+Each run uses a fresh temporary directory and retains artifacts for diagnosis.
