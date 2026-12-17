@@ -1,4 +1,4 @@
-# Norn — initial Lumrik orchestration prototype
+# Norn — single-cell and bulk sequencing
 
 Norn is a deliberately small Nextflow DSL2 workflow around the current Lumrik command-line programs. It is not yet an nf-core pipeline.
 
@@ -16,37 +16,71 @@ genome.fa + annotation.gtf
 
 The Lumrik splice and VDJ indexes are reference infrastructure, not analysis results. Norn reuses or rebuilds them at the explicitly configured paths and never creates fallback copies below `--outdir`.
 
-## Implemented sample graph
+## Sequencing workflows
 
 ```text
-samples.csv
-    |
- FASTQ lanes
-    |
-    v
- NELRUNE <--------- STAR index + Lumrik splice index
-    |
-    +--> filtered/exonic MEX +
-    |                       |
-    +--> mapper BAM --------+--> NELRUNE_VDJ <---- VDJ index
-    |                             |
-    |                             +--> vdj_calls.tsv
-    |                             +--> vdj_receptors.tsv
-    |                             +--> airr_rearrangements.tsv
-    |
-    +--> filtered/intronic MEX
-    +--> raw/{exonic,intronic,...} MEX
-    +--> Nelrune QC/log/metrics
+                  Samplesheet
+                       |
+              --analysis_type
+               /             \
+       single-cell           bulk
+            |                 |
+     NELRUNE_PREPARE          |
+            |                 |
+        STAR_ALIGN        STAR_BULK
+            |                 |
+            +--------+--------+
+                     |
+             Persistent BAMs
+                     |
+           All bulk samples ready
+                     |
+           Optional SC_MUT_SEARCH
+                     |
+                 targets.vcf
+                     |
+              NELRUNE_QUANT
+               /          \
+      single-cell          bulk
+      SC_ANALYSE           expression/SNPs
 ```
+
+Single-cell VDJ and ONT workflows remain available. Bulk uses raw gzipped FASTQs without barcode preparation or mandatory trimming; STAR BAMs are name-collated and checked before publication. Bulk disables VDJ and SC_ANALYSE.
 
 ## Samplesheet
 
-CSV columns:
+CSV or TSV (use a `.tsv` extension) columns: `sample` (unique ID), `r1`, `r2` (semicolon-separated lanes), and `chemistry` (required only for single-cell). Bulk permits single-end input by leaving r2 empty.
 
-- `sample`: unique sample id
-- `r1`: one or more R1 files separated by `;`
-- `r2`: matching R2 files separated by `;`
-- `chemistry`: exact Lumrik chemistry value
+Optional `discover_mutations` column: `true` or `false` (case insensitive). If absent, every sample participates. When global `--discover_mutations true` is enabled, Norn waits for all BAMs, then passes only selected BAM paths to one scanner invocation; all samples still receive the same target VCF for quantification. An empty selection or invalid flag is an error. The selected IDs are published in `results/mutations/discovery-samples.txt`. Global discovery disabled means no scanner invocation.
+
+## Bulk restart workflow
+
+Use the same samplesheet, genome, GTF and output directory for each stage. First map all samples:
+
+```bash
+nextflow run main.nf -profile condor,singularity \
+  --samplesheet bulk.csv --genome genome.fa --gtf genes.gtf \
+  --mapper_index /refs/star_index --outdir results \
+  --analysis_type bulk --skip_quant true
+```
+
+Then discover mutations without remapping (repeat the common arguments above):
+
+```bash
+--analysis_type bulk --reuse_bam true --skip_quant true \
+--discover_mutations true --mutation_substitutions C:T,G:A
+```
+
+Discovery waits for every expected BAM, and publishes `results/mutations/targets.vcf`. Additional scanner flags can be supplied with `--mutation_options`. Use a Lumrik runtime containing `sc-mut-search` and samtools. A failed scanner does not remove published BAMs. Do not combine discovery with `--vcf`.
+
+Finally quantify with the same common arguments and an authoritative splice index:
+
+```bash
+--analysis_type bulk --reuse_bam true \
+--splice_index /refs/reference.splice.idx --vcf results/mutations/targets.vcf
+```
+
+Alternatively enable discovery and quantification in one invocation. Bulk quantification uses `nelrune bam-quant --mapped-bam ... --analysis-type bulk --min-umi-count 0`, bypassing preparation and barcode-rank cell calling. Use a Lumrik runtime containing both `bam-quant` and `sc-mut-search`. STAR mismatch tuning is available through `--mapper_options`; defaults are unchanged. Reuse assumes BAMs correspond to the same samples and reference. For partially failed mapping runs, use `-resume` with the original mapping command before switching to `--reuse_bam`.
 
 ## Normal first run
 
@@ -200,3 +234,23 @@ paths and downstream channels are unchanged. Explicit preparation reuse accepts
 both `prepare/` and the legacy `prepare/prepare_out/` layout. Existing published
 results are not migrated or deleted; use a fresh output directory for a clean
 layout.
+
+### Real bulk mutation integration test (not a stub)
+
+Run `bash tests/run_bulk_fixture.sh` with Nextflow and Apptainer installed.
+Set `NORN_PROFILE=local,docker` or `local,singularity` for another runtime,
+or `local` for installed binaries. The test uses the configured Lumrik image
+unless `LUMRIK_IMAGE` explicitly overrides it. Run against the old image first
+and then the new release, for example:
+
+```bash
+LUMRIK_IMAGE=ghcr.io/stela2502/lumrik:v1.4.1 bash tests/run_bulk_fixture.sh
+LUMRIK_IMAGE=ghcr.io/stela2502/lumrik:v1.5.1 bash tests/run_bulk_fixture.sh
+```
+
+The fixture generates a small genome, annotation and two paired-end samples.
+Only treated reads contribute to discovery; a control-only substitution must
+not enter the VCF. Both samples must yield 24 expression fragments and exact
+REF/ALT counts (16/8 and 24/0). A second invocation reuses the published BAMs
+and VCF without remapping. Temporary artifacts are retained for diagnosis.
+This test is separate from the fast `nf-test test` stub suite.

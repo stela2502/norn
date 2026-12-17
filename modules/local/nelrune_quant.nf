@@ -39,6 +39,7 @@ process NELRUNE_QUANT {
 
     script:
 
+    def preparationArg = "--prepare ${prepare_dir} --chemistry ${meta.chemistry}"
     def primerStructureArg = arg('--primer-structure', params.primer_structure)
     def whitelistArg = arg('--whitelist', params.whitelist)
     // The genome FASTA is a SNP-only runtime dependency. Norn still stages it
@@ -61,8 +62,7 @@ process NELRUNE_QUANT {
 
     nelrune quant \\
         --bam ${bam} \\
-        --prepare ${prepare_dir} \\
-        --chemistry ${meta.chemistry} \\
+        ${preparationArg} \\
         ${primerStructureArg} \\
         ${whitelistArg} \\
         --whitelist-mismatches ${params.whitelist_mismatches} \\

@@ -51,8 +51,8 @@ class NornSafetyTests(unittest.TestCase):
     def test_sc_analyse_skip_all_branches(self):
         main = (ROOT / "main.nf").read_text()
         calls = [line.strip() for line in main.splitlines() if "SC_ANALYSE(analysis_input_ch)" in line]
-        self.assertEqual(len(calls), 3)
-        self.assertTrue(all(line.startswith("if (!params.skip_sc_analyse)") for line in calls))
+        self.assertEqual(len(calls), 1)
+        self.assertIn("if (!bulk && !params.skip_quant && !params.skip_sc_analyse)", main)
 
     def test_no_groovy_declarations_inside_shell_script(self):
         # A Groovy `def` inside a triple-quoted script becomes a shell command.

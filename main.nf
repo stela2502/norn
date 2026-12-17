@@ -1,3 +1,6 @@
+include { NELRUNE_BULK_QUANT } from './modules/local/nelrune_bulk_quant'
+include { STAR_BULK } from './modules/local/star_bulk'
+include { SC_MUT_SEARCH } from './modules/local/sc_mut_search'
 include { BUILD_STAR_INDEX }   from './modules/local/build_star_index'
 include { BUILD_SPLICE_INDEX } from './modules/local/build_splice_index'
 include { BUILD_VDJ_INDEX }    from './modules/local/build_vdj_index'
@@ -58,36 +61,45 @@ def lumrikIndexState(value, runtimeId) {
 def sampleChannel(samplesheet, reuseInputs = false) {
     Channel
         .fromPath(samplesheet, checkIfExists: true)
-        .splitCsv(header: true)
+        .splitCsv(header: true, sep: samplesheet.toString().toLowerCase().endsWith('.tsv') ? '\t' : ',')
         .map { row ->
             def id = row.sample?.trim()
             if (!id) error('samplesheet contains an empty sample value')
+            if (params.analysis_type == 'bulk' && !(id ==~ /[A-Za-z0-9][A-Za-z0-9_.-]*/)) error('Invalid bulk sample ID')
 
             def chemistry = row.chemistry?.trim()
-            if (!chemistry) error("sample ${id}: chemistry is required")
+            if (!chemistry && params.analysis_type != 'bulk') error("sample ${id}: chemistry is required")
+
+            def discover = true
+            if (row.containsKey('discover_mutations')) {
+                def flag = row.discover_mutations?.trim()?.toLowerCase()
+                if (!(flag in ['true', 'false'])) error("sample ${id}: discover_mutations must be true or false")
+                discover = flag == 'true'
+            }
+            def meta = [id: id, chemistry: chemistry]
+            if (params.analysis_type == 'bulk') meta.discover_mutations = discover
 
             if (reuseInputs) {
                 if (row.bam?.trim()) error("sample ${id}: reuse supports STAR FASTQ samples only")
-                return tuple([id: id, chemistry: chemistry], [], [])
+                return tuple(meta, [], [])
             }
 
             if (row.bam?.trim()) {
                 if (row.r1?.trim() || row.r2?.trim()) error("sample ${id}: BAM and FASTQ inputs are mutually exclusive")
                 return tuple([id: id, chemistry: chemistry, ont: true], [file(row.bam.trim(), checkIfExists: true)], [])
             }
-            if (!row.r1?.trim() || !row.r2?.trim()) error("sample ${id}: provide bam or both r1 and r2")
+            if (!row.r1?.trim() || (!row.r2?.trim() && params.analysis_type != 'bulk')) error("sample ${id}: provide bam or both r1 and r2")
             def r1s = row.r1.split(';').collect { file(it.trim(), checkIfExists: true) }
-            def r2s = row.r2.split(';').collect { file(it.trim(), checkIfExists: true) }
-            if (r1s.size() != r2s.size()) error("sample ${id}: r1/r2 lane counts differ")
+            def r2s = row.r2?.trim() ? row.r2.split(';').collect { file(it.trim(), checkIfExists: true) } : []
+            if (r2s && r1s.size() != r2s.size()) error("sample ${id}: r1/r2 lane counts differ")
 
-            def meta = [id: id, chemistry: chemistry]
             tuple(meta, r1s, r2s)
         }
 }
 
 
 def nornHelp() {
-    log.info """Norn - single-cell sequencing workflow
+    log.info """Norn - single-cell and bulk sequencing workflow
 
 Usage: nextflow run stela2502/norn [options] --samplesheet samples.csv ...
        norn --help
@@ -122,6 +134,10 @@ Common options:
   --nelrune_quant_threads N    Quantification threads (default: ${params.nelrune_quant_threads})
   --vdj_threads N          VDJ threads (default: ${params.vdj_threads})
   --max_reads N            Limit reads for a diagnostic run
+  --analysis_type bulk|single-cell  Select input processing
+  --discover_mutations true  Discover targets across selected samples
+  --mutation_substitutions C:T,G:A  Required discovery substitutions
+  --mutation_options STRING  Additional scanner options
   --vcf FILE               Optional variant reference
   --health_server false    Disable live dashboards
   --help                   Show this help and exit
@@ -150,7 +166,12 @@ workflow {
         exit(0)
     }
     if (!params.samplesheet) error('Use --samplesheet samples.csv')
-    if (!params.skip_quant && params.min_umi_counts == null) error('Use --min_umi_counts <UMIs>; the GEX cell-depth threshold is an explicit required input')
+    def bulk = params.analysis_type == 'bulk'
+    if (!['bulk', 'single-cell'].contains(params.analysis_type)) error('Invalid analysis_type')
+    if (bulk && (params.ont || params.mapper != 'star' || params.reuse_prepared)) error('Bulk requires STAR FASTQs or reused STAR BAMs')
+    if (params.discover_mutations && (!bulk || params.vcf || !params.mutation_substitutions)) error('Discovery requires bulk, explicit mutation_substitutions and no input VCF')
+    if (params.discover_mutations && !(params.mutation_substitutions ==~ /[ACGT]:[ACGT](,[ACGT]:[ACGT])*/)) error('Invalid mutation_substitutions')
+    if (!bulk && !params.skip_quant && params.min_umi_counts == null) error('Use --min_umi_counts <UMIs>; the GEX cell-depth threshold is an explicit required input')
 
     // Genome + annotation are Norn's primary reference inputs. By default Norn
     // turns them into all reusable indexes and publishes those as first-class results.
@@ -160,7 +181,7 @@ workflow {
     samples_ch = sampleChannel(params.samplesheet, params.reuse_prepared || params.reuse_bam)
     def ontMode = params.mapper == 'minimap2' || params.ont
     if (ontMode && (params.reuse_prepared || params.reuse_bam || params.skip_quant)) error('Reuse and skip_quant currently support the STAR FASTQ workflow only')
-    def runVdj = params.run_vdj.toString().toBoolean()
+    def runVdj = !bulk && params.run_vdj.toString().toBoolean()
     if (ontMode && runVdj) log.warn('ONT VDJ analysis is currently untested; results have not been validated.')
     if (ontMode && params.mapper_paired) error('ONT genomic mapping requires single-read mapping; disable --mapper_paired')
     if (!['star', 'minimap2'].contains(params.mapper)) error('Norn supports --mapper star or minimap2')
@@ -289,6 +310,33 @@ workflow {
         NELRUNE_ONT(ont_input_ch, mapper_idx_ch, splice_idx_ch, genome_ch, vcf_ch)
         bam_ch = NELRUNE_ONT.out.bam
         exprs_ch = NELRUNE_ONT.out.filtered_exprs
+    } else if (bulk) {
+        def reuseRoot = params.reuse_from ?: params.outdir
+        if (params.reuse_bam) {
+            bam_ch = samples_ch.map { meta, reads, mates ->
+                tuple(meta, requireFile("${reuseRoot}/${meta.id}/star/nelrune.mapper.bam", 'published STAR BAM'))
+            }
+        } else {
+            STAR_BULK(samples_ch, mapper_idx_ch)
+            bam_ch = STAR_BULK.out.bam
+        }
+        if (params.discover_mutations) {
+            expected_ch = samples_ch.map { meta, reads, mates -> meta.id }.toList()
+            all_bams_ch = bam_ch.toList().map { rows -> tuple([rows: rows]) }.combine(expected_ch.map { ids -> tuple([ids: ids]) }).map { observed, planned ->
+                def rows = observed.rows
+                def expected = planned.ids
+                if (!expected || expected.toSet().size() != expected.size() || rows.collect { it[0].id }.sort() != expected.sort())
+                    error('Mutation discovery blocked: missing or duplicate sample BAMs; reuse completed mappings after fixing failures')
+                def ordered = rows.findAll { it[0].discover_mutations }.sort { it[0].id }
+                if (!ordered) error('Mutation discovery enabled but no samples selected (discover_mutations=true)')
+                tuple(ordered.collect { it[0].id }, ordered.collect { it[1] })
+            }
+            SC_MUT_SEARCH(all_bams_ch, genome_ch)
+            vcf_ch = SC_MUT_SEARCH.out.vcf.first()
+        }
+        if (!params.skip_quant) {
+            NELRUNE_BULK_QUANT(bam_ch, splice_idx_ch, genome_ch, vcf_ch)
+        }
     } else {
         def reuseRoot = params.reuse_from ?: params.outdir
         if (params.reuse_prepared || params.reuse_bam) {
@@ -334,7 +382,7 @@ workflow {
         NELRUNE_VDJ(bam_ch, vdj_idx_ch)
         CLONOMAP(NELRUNE_VDJ.out.tables, clonomap_vault_ch)
     }
-    if (!params.skip_quant && !params.skip_sc_analyse) {
+    if (!bulk && !params.skip_quant && !params.skip_sc_analyse) {
         if (runVdj) {
             analysis_input_ch = exprs_ch.join(CLONOMAP.out.cells, by: 0)
                 .map { meta, exprs, cells -> tuple(meta, exprs, cells) }

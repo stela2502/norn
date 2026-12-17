@@ -1,0 +1,480 @@
+nextflow_pipeline {
+    name "Norn bulk workflow"
+    script "../main.nf"
+    tag "bulk"
+    test("paired bulk mapping") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (false) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = false
+                skip_quant = true
+                discover_mutations = false
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_STAR_INDEX', 'STAR_BULK', 'STAR_BULK']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+        }
+    }
+    test("single-end bulk mapping") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},\nB,${r1.absolutePath},\n"
+            if (false) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = false
+                skip_quant = true
+                discover_mutations = false
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_STAR_INDEX', 'STAR_BULK', 'STAR_BULK']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+        }
+    }
+    test("bulk BAM reuse") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (true) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = true
+                skip_quant = true
+                discover_mutations = false
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == []
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+        }
+    }
+    test("bulk expression quantification") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (true) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = true
+                skip_quant = false
+                discover_mutations = false
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'NELRUNE_BULK_QUANT', 'NELRUNE_BULK_QUANT']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/A/nelrune/raw/exprs").exists()
+        }
+    }
+    test("mutation discovery only") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (true) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = true
+                skip_quant = true
+                discover_mutations = true
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['SC_MUT_SEARCH']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/mutations/targets.vcf").exists()
+        }
+    }
+    test("full bulk mutation workflow") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (false) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = false
+                skip_quant = false
+                discover_mutations = true
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'NELRUNE_BULK_QUANT', 'NELRUNE_BULK_QUANT', 'SC_MUT_SEARCH', 'STAR_BULK', 'STAR_BULK']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/mutations/targets.vcf").exists()
+            assert path("${outputDir}/results/A/nelrune/raw/exprs").exists()
+            assert path("${outputDir}/results/A/nelrune/used-targets.vcf").exists()
+            assert path("${outputDir}/results/B/nelrune/used-targets.vcf").exists()
+        }
+    }
+    test("selected bulk mutation workflow") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.tsv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample\tr1\tr2\tdiscover_mutations\nA\t${r1.absolutePath}\t${r2.absolutePath}\ttrue\nB\t${r1.absolutePath}\t${r2.absolutePath}\tfalse\n"
+            if (false) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = false
+                skip_quant = false
+                discover_mutations = true
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            assert new File("${outputDir}/results/mutations/discovery-samples.txt").readLines() == ['A']
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'BUILD_STAR_INDEX', 'NELRUNE_BULK_QUANT', 'NELRUNE_BULK_QUANT', 'SC_MUT_SEARCH', 'STAR_BULK', 'STAR_BULK']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/mutations/targets.vcf").exists()
+            assert path("${outputDir}/results/A/nelrune/raw/exprs").exists()
+            assert path("${outputDir}/results/A/nelrune/used-targets.vcf").exists()
+            assert path("${outputDir}/results/B/nelrune/used-targets.vcf").exists()
+        }
+    }
+    test("no selected mutation samples fails") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.tsv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample\tr1\tr2\tdiscover_mutations\nA\t${r1.absolutePath}\t${r2.absolutePath}\tfalse\nB\t${r1.absolutePath}\t${r2.absolutePath}\tfalse\n"
+            if (false) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = false
+                skip_quant = false
+                discover_mutations = true
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert !workflow.success
+        }
+    }
+    test("invalid discovery flag fails") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.tsv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample\tr1\tr2\tdiscover_mutations\nA\t${r1.absolutePath}\t${r2.absolutePath}\tmaybe\nB\t${r1.absolutePath}\t${r2.absolutePath}\tfalse\n"
+            if (false) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = false
+                skip_quant = false
+                discover_mutations = true
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert !workflow.success
+        }
+    }
+    test("external target VCF") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (true) {
+                ['A', 'B'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = true
+                skip_quant = false
+                discover_mutations = false
+                mutation_substitutions = 'C:T,G:A'
+                vcf = targets.absolutePath
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert workflow.success
+            def names = workflow.trace.tasks().collect { it.name.toString().tokenize(' ')[0] }
+            assert names.sort() == ['BUILD_SPLICE_INDEX', 'NELRUNE_BULK_QUANT', 'NELRUNE_BULK_QUANT']
+            assert path("${outputDir}/results/A/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/B/star/nelrune.mapper.bam").exists()
+            assert path("${outputDir}/results/A/nelrune/raw/exprs").exists()
+            assert path("${outputDir}/results/A/nelrune/used-targets.vcf").exists()
+            assert path("${outputDir}/results/B/nelrune/used-targets.vcf").exists()
+        }
+    }
+    test("missing reused BAM fails") {
+        options "-stub"
+        when {
+            def root = new File(outputDir.toString(), "results")
+            def sheet = new File(launchDir.toString(), "bulk.csv")
+            def r1 = new File(launchDir.toString(), "R1.fastq.gz")
+            def r2 = new File(launchDir.toString(), "R2.fastq.gz")
+            r1.text = r2.text = "stub"
+            sheet.text = "sample,r1,r2\nA,${r1.absolutePath},${r2.absolutePath}\nB,${r1.absolutePath},${r2.absolutePath}\n"
+            if (true) {
+                ['A'].each { id ->
+                    def bam = new File(root, "${id}/star/nelrune.mapper.bam")
+                    bam.parentFile.mkdirs()
+                    bam.text = "persistent BAM"
+                }
+            }
+            def targets = new File(launchDir.toString(), "external.vcf")
+            targets.text = "external target sentinel\n"
+            params {
+                samplesheet = sheet.absolutePath
+                genome = "${projectDir}/tests/data/test.fa"
+                gtf = "${projectDir}/tests/data/test.gtf"
+                outdir = root.absolutePath
+                mapper_index = "${outputDir}/reference-cache/star"
+                splice_index = "${outputDir}/reference-cache/splice.idx"
+                analysis_type = 'bulk'
+                reuse_bam = true
+                skip_quant = true
+                discover_mutations = true
+                mutation_substitutions = 'C:T,G:A'
+                vcf = null
+                mapper_options = '--outSAMmapqUnique 60'
+                health_server = false
+            }
+        }
+        then {
+            assert !workflow.success
+        }
+    }
+}
